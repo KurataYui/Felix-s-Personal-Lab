@@ -1,0 +1,501 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=21mm,top=23mm,bottom=22mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array,xcolor,hyperref,fancyhdr}
+\usepackage{tikz,graphicx}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{navy}{HTML}{18374A}
+\definecolor{teal}{HTML}{006D77}
+\definecolor{pale}{HTML}{EDF5F5}
+\definecolor{muted}{HTML}{536671}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\sffamily\color{muted} STATE ESTIMATION / STUDY GUIDE}
+\rhead{\small\sffamily\color{muted} v0.2}
+\cfoot{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newcommand{\E}{\mathbb E}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\topic}[2]{\clearpage\section{\textcolor{navy}{#1}}\textcolor{teal}{\sffamily\small #2}\par\smallskip}
+\newcommand{\key}[2]{\par\medskip\noindent\colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\textbf{\textcolor{teal}{#1}}\hspace{0.4em}#2}}\par\medskip}
+\newcommand{\sub}[1]{\subsection*{\textcolor{navy}{#1}}}
+\renewcommand{\labelitemi}{$\bullet$}
+\begin{document}
+{\sffamily\color{teal}\large LEARNING NOTES \hfill 30 December 2026}\par
+\vspace{5mm}
+{\sffamily\bfseries\color{navy}\fontsize{24.88}{30}\selectfont Kalman Filtering\\[2pt] and Sensor Fusion}\par
+\vspace{3mm}
+{\large From uncertainty models to the linear Kalman filter}\par
+\vspace{2mm}
+\textcolor{muted}{Version 0.2 --- theory and synthetic MATLAB experiments}
+\vspace{5mm}
+
+\section{\textcolor{navy}{Purpose and scope}}
+This guide consolidates the handwritten notes from the introductory Kalman-filter and sensor-fusion lessons, together with the initial reading of Groves, Chapter 3 (principally Section 3.2). It uses the notation of the book and highlights where physical interpretation matters. It is an evolving learning document with synthetic MATLAB experiments, not a validated engineering design.
+
+The central task is to estimate unknown quantities from a physical or statistical model and noisy observations. The estimate alone is not enough: its uncertainty must also be described.
+
+\sub{Where sensor fusion fits}
+Sensor fusion combines information from multiple observations and/or models to improve knowledge of a system. Depending on the information available, it can improve accuracy, reliability, coverage, or the estimation of quantities that are not measured directly.
+
+\begin{center}
+\begin{tikzpicture}[>=Latex, node distance=7mm, every node/.style={font=\small\sffamily}, block/.style={draw=teal,rounded corners=2pt,align=center,minimum height=11mm,minimum width=36mm}]
+\node[block] (a) {Observations\\from sensors};
+\node[block,below=of a] (b) {Model of\\system evolution};
+\node[block,fill=pale,right=13mm of a,yshift=-9mm] (c) {State estimator};
+\node[block,right=13mm of c] (d) {Estimated state\\and uncertainty};
+\draw[->,teal] (a.east)--(c.west);
+\draw[->,teal] (b.east)--(c.west);
+\draw[->,teal] (c)--(d);
+\end{tikzpicture}
+\end{center}
+\key{Important distinction.}{Estimation answers what the system is doing; control determines how to act. A better estimate may support decisions, but the filter itself is not a controller. Improvements from fusion are conditional: redundant, biased or correlated observations can provide little additional information.}
+
+\sub{Reading map}
+\begin{tabular}{@{}p{0.12\linewidth}p{0.83\linewidth}@{}}
+2 & Random errors, white noise, random walks and correlated errors\\
+3 & State and measurement notation; covariance and initialization\\
+4 & Continuous and discrete process models\\
+5 & Measurement model, innovation and the prediction--correction cycle\\
+6 & Derivation of the update and the Joseph covariance form\\
+7 & Kalman gain, scalar interpretation and observability\\
+8 & Attitude and sensor-fusion concepts\\
+9 & Review notes and reading sources\\
+10--17 & Synthetic MATLAB experiments and learning record
+\end{tabular}
+
+\topic{Error models and statistical foundations}{What is uncertain, and how does that uncertainty evolve?}
+\sub{Expectation and covariance}
+The expectation operator $\E[X]$ represents the theoretical mean of a random variable. For a scalar $X$, its variance is $\sigma_X^2=\E[(X-\E[X])^2]$. If $\E[X]=0$, then $\sigma_X^2=\E[X^2]$. For a vector, covariance generalizes this definition to describe the joint variation of its components.
+
+\sub{Three useful error descriptions}
+\begin{tabular}{@{}p{0.25\linewidth}p{0.67\linewidth}@{}}
+\toprule
+Model & Interpretation\\
+\midrule
+Systematic error & A persistent offset or repeatable effect; e.g., a scale with a fixed zero offset.\\
+White noise & A zero-mean model with no correlation at distinct instants. Whiteness and Gaussianity are different assumptions.\\
+First-order Gauss--Markov & A time-correlated process with exponentially decaying autocorrelation: $\dot b=-b/T_c+w$, with correlation time $T_c$ and white driving noise.\\
+\bottomrule
+\end{tabular}
+
+\sub{Integrated white noise: a random walk}
+For an ideal continuous white-noise process with intensity $n_i^2$,
+\[
+\E[w_i(t')w_i(t'')]=n_i^2\delta(t'-t'').
+\]
+Let $e_{\mathrm{rw}}(t)=\int_{t-\tau}^{t}w_i(t')\,dt'$; its expected value is zero. Then
+\begin{align*}
+\sigma_{\mathrm{rw}}^2
+ &=\E\!\left[\left(\int_{t-\tau}^{t} w_i(t')\,dt'\right)^2\right]\\
+ &=\int_{t-\tau}^{t}\int_{t-\tau}^{t}n_i^2\delta(t'-t'')\,dt''\,dt'\\
+ &=n_i^2\tau,\qquad \sigma_{\mathrm{rw}}=n_i\sqrt{\tau}.
+\end{align*}
+The Dirac delta collapses the integral over the second time variable. In continuous time, $n_i^2$ is a noise intensity (PSD under the corresponding convention), not an ordinary pointwise variance.
+
+\begin{center}
+\begin{tikzpicture}[x=1.05cm,y=0.46cm,>=Latex,font=\small]
+\draw[->,gray] (0,0)--(5.5,0) node[right]{time};
+\draw[->,gray] (0,0)--(0,5.6) node[above]{error magnitude};
+\draw[teal,very thick,domain=0:5,samples=60] plot (\x,{1.5*sqrt(\x)});
+\draw[navy,thick,dashed] (0,0)--(5,5);
+\node[teal,anchor=west] at (3.4,2.1) {$\sigma\propto\sqrt{t}$};
+\node[navy,anchor=west] at (3.1,4.7) {$|e|\propto t$};
+\end{tikzpicture}
+\end{center}
+\key{Do not confuse the mechanisms.}{A random walk has standard deviation growing with $\sqrt t$. A constant acceleration measurement bias produces a velocity estimation error proportional to $t$. Both can cause drift, but they have different origins and statistics. The figure is illustrative, not measured data.}
+
+\topic{States, errors and covariance}{Keep the estimate distinct from the physical truth.}
+\[
+x_k\in\mathbb R^n,\qquad z_k\in\mathbb R^m,\qquad
+e_k=\hat x_k-x_k.
+\]
+The true state $x$ is normally unknown; $\hat x$ is its estimate. An alternative sign convention is $\delta x=x-\hat x=-e$; both yield the same error covariance for zero-mean errors.
+
+\begin{tabular}{@{}p{0.21\linewidth}p{0.71\linewidth}@{}}
+\toprule
+Symbol & Meaning\\
+\midrule
+$\hat x_k^-,\ P_k^-$ & Prior (predicted) state and covariance, before observing $z_k$.\\
+$\hat x_k^+,\ P_k^+$ & Posterior (corrected) state and covariance, after observing $z_k$.\\
+$P$ & State-estimation error covariance, dimension $n\times n$.\\
+$Q$ & Discrete process-noise covariance, dimension $n\times n$.\\
+$R$ & Measurement-noise covariance, dimension $m\times m$.\\
+$\Phi$ & Discrete state-transition matrix, dimension $n\times n$.\\
+$H$ & Measurement matrix, dimension $m\times n$.\\
+$S$, $K$ & Innovation covariance ($m\times m$) and gain ($n\times m$).\\
+\bottomrule
+\end{tabular}
+
+\sub{State covariance}
+For unbiased errors,
+\[
+ P=\E[ee^T]=
+ \begin{bmatrix}\sigma_1^2&\Cov(e_1,e_2)\\
+ \Cov(e_2,e_1)&\sigma_2^2\end{bmatrix}
+ \quad\text{(two-state illustration)}.
+\]
+Each diagonal entry is a variance, and its square root is a standard deviation in the corresponding state's units. Off-diagonal entries are covariances, not dimensionless correlation coefficients. The normalized correlation is
+\[
+\rho_{ij}=\frac{P_{ij}}{\sqrt{P_{ii}P_{jj}}}
+\quad (P_{ii},P_{jj}>0).
+\]
+Generally $P=\Cov(e)=\E[(e-\E[e])(e-\E[e])^T]$; the uncentered expression above agrees with covariance when the error mean is zero.
+
+\sub{Initialization}
+A total-state filter estimates the physical quantities themselves. An error-state filter estimates differences relative to a nominal solution. The error estimate is often initialized to zero when there is no information about the direction of the error; this does not imply zero uncertainty. $P_0$ must reflect the actual initial confidence. The initial values may be obtained from prior measurements or other available knowledge.
+\key{Interpretation.}{Large uncertainty means low confidence, not necessarily a large realized error. The diagonal of $P$ is not the true error observed in one run.}
+\sub{Examples of what may be estimated}
+The choice of state depends on the information needed. Navigation texts discuss position, velocity, attitude, clock offset and drift, and sensor errors as possible states. A GNSS ranging measurement concerns the distance along the line of sight to a satellite inferred from its signal travel time; a pseudorange also contains clock and other errors. A measurement is not itself a state unless the model defines it as one.
+
+\topic{System model and propagation}{Predict the state and the growth of uncertainty between observations.}
+For a linear continuous model with zero-mean process noise,
+\[
+\dot x(t)=F(t)x(t)+G(t)w_s(t).
+\]
+$F$ describes deterministic evolution and $G$ maps the driving noise into the states. Known inputs can be included separately; they are omitted here for clarity. A deterministic model assigns a unique evolution to specified initial conditions and inputs, while the noise accounts for uncertainty.
+
+If $F$ is treated as constant over a sampling interval $\tau_s=t_k-t_{k-1}$,
+\[
+\Phi_{k-1}=\exp(F_{k-1}\tau_s)
+=I+F_{k-1}\tau_s+\tfrac12 F_{k-1}^2\tau_s^2+\cdots.
+\]
+For time-varying $F$, the exact transition is generally not simply the exponential of its time integral (unless matrices at different times commute). A frozen $F$ or an interval-average approximation can be used when justified by the model.
+
+\sub{State and uncertainty prediction}
+For zero-mean process noise uncorrelated with the previous estimate error,
+\begin{align*}
+\hat x_k^-&=\Phi_{k-1}\hat x_{k-1}^+,\\
+P_k^-&=\Phi_{k-1}P_{k-1}^+\Phi_{k-1}^T+Q_{k-1}.
+\end{align*}
+The actual state evolves with a random term in addition to the deterministic part:
+\[
+x_k=\Phi_{k-1}x_{k-1}+
+\int_{t_{k-1}}^{t_k}e^{F_{k-1}(t_k-t')}G_{k-1}w_s(t')\,dt'.
+\]
+Noise introduced early in the interval is propagated for longer than noise introduced late. For frozen $F,G$ and white driving noise of intensity matrix $W$,
+\[
+Q_{k-1}=\int_0^{\tau_s}e^{Fs}GWG^Te^{F^Ts}\,ds.
+\]
+This is a discrete covariance, not the continuous PSD itself.
+
+\sub{Two approximations in the reading}
+With $Q_0=GWG^T\tau_s$, neglecting propagation of newly introduced noise gives $Q\approx Q_0$. An approximation that distributes the noise across the two ends of the interval gives
+\[
+ P_k^-\approx\Phi_{k-1}\left(P_{k-1}^++\tfrac12Q_0\right)\Phi_{k-1}^T+\tfrac12 Q_0.
+\]
+For the elementary position--velocity illustration in Groves, with white acceleration noise intensity $n_a^2$, the simplest approximation is
+\[
+ Q_0=\begin{bmatrix}0&0\\0&n_a^2\tau_s\end{bmatrix}.
+\]
+This zero in the position entry does not imply absence of position uncertainty. Propagated velocity uncertainty can contribute through $\Phi$; the approximation also omits direct within-interval position uncertainty. In general $Q$ is not diagonal.
+
+\topic{Measurement model and filtering cycle}{Compare the observation with what the model predicted.}
+The measurement model relates the true state to the actual sensor reading:
+\[
+ z_k=h(x_k)+w_{mk},\qquad
+ z_k=H_kx_k+w_{mk}\quad\text{(linear case)}.
+\]
+Assuming zero-mean measurement noise, $R_k=\E[w_{mk}w_{mk}^T]$. A diagonal $R$ represents uncorrelated measurement-noise components.
+
+\sub{Innovation, noise and residual}
+\begin{align*}
+\underbrace{z_k-H_kx_k}_{\text{measurement noise}}&= w_{mk},\\
+\underbrace{z_k-H_k\hat x_k^-}_{\text{innovation }z_k^-}&= w_{mk}-H_ke_k^-,\\
+\underbrace{z_k-H_k\hat x_k^+}_{\text{post-fit residual }z_k^+}&= w_{mk}-H_ke_k^+.
+\end{align*}
+Under the usual assumption that the current measurement noise and prior state error are uncorrelated,
+\[
+\underbrace{\E[(z_k-H_kx_k)(z_k-H_kx_k)^T]}_{\text{sensor noise only}}=R_k,
+\qquad
+\underbrace{\E[z_k^-(z_k^-)^T]}_{\text{innovation covariance}}=S_k=H_kP_k^-H_k^T+R_k.
+\]
+Here $H_kP_k^-H_k^T$ maps the state-estimate uncertainty into measurement space. This is the key distinction in the measurement update.
+
+\begin{center}
+\begin{tikzpicture}[>=Latex, node distance=5mm, every node/.style={font=\small\sffamily}, b/.style={draw=teal,rounded corners=2pt,align=center,minimum height=10mm,text width=93mm,inner sep=5pt}]
+\node[b] (ini) {Previous posterior: $\hat x_{k-1}^+,\ P_{k-1}^+$};
+\node[b,fill=pale,below=of ini] (pred) {PREDICT with $\Phi_{k-1},Q_{k-1}$\\ $\hat x_k^-=\Phi_{k-1}\hat x_{k-1}^+$; $P_k^-=\Phi_{k-1}P_{k-1}^+\Phi_{k-1}^T+Q_{k-1}$};
+\node[b,below=of pred] (inno) {Compare measurement $z_k$ with $H_k\hat x_k^-$\\ $z_k^-=z_k-H_k\hat x_k^-$};
+\node[b,below=of inno] (gain) {Compute gain using covariance and $H_k,R_k$\\ $S_k=H_kP_k^-H_k^T+R_k$; $K_k=P_k^-H_k^TS_k^{-1}$};
+\node[b,fill=pale,below=of gain] (upd) {CORRECT state and covariance\\$\hat x_k^+=\hat x_k^-+K_kz_k^-$; $P_k^+=(I-K_kH_k)P_k^-$};
+\draw[->,teal] (ini)--(pred);\draw[->,teal] (pred)--(inno);\draw[->,teal] (inno)--(gain);\draw[->,teal] (gain)--(upd);
+\draw[->,teal] (upd.east)--++(0.7,0)|-node[pos=.25,right,font=\footnotesize]{next step}(ini.east);
+\end{tikzpicture}
+\end{center}
+The two major phases need not alternate at one fixed rate. Prediction may occur without a new observation; updates are carried out when appropriate observations become available. Gain computation does not need the realized $z_k$ in the linear filter with known covariances. For diagonal $R$, independent scalar-noise measurements may be processed sequentially instead of as a vector; under the linear assumptions this gives the same posterior when the same information is processed once.
+
+\topic{Deriving the correction}{From an unbiased weighted estimate to the Joseph covariance form.}
+For this derivation, suppress the index $k$. Seek a linear combination of the observation and the prior estimate:
+\[
+\hat x^+=Kz+K'\hat x^-,\qquad z=Hx+w_m.
+\]
+Assuming unbiased errors and $\E[w_m]=0$, unbiasedness for arbitrary true state requires $KH+K'=I$. Therefore $K'=I-KH$ and
+\begin{align*}
+\hat x^+&=Kz+(I-KH)\hat x^-\\
+&=\hat x^-+K(z-H\hat x^-).
+\end{align*}
+The last expression makes the correction transparent: a discrepancy in measurement space becomes a correction in state space.
+
+\sub{Error after correction}
+Using the convention $e=\hat x-x$,
+\begin{align*}
+e^+&=\hat x^-+K(Hx+w_m-H\hat x^-)-x\\
+&=(I-KH)e^-+Kw_m.
+\end{align*}
+Write $A=I-KH$. Then
+\begin{align*}
+P^+&=\E[e^+(e^+)^T]\\
+&=A\E[e^-(e^-)^T]A^T+A\E[e^-w_m^T]K^T\\
+&\quad+K\E[w_m(e^-)^T]A^T+K\E[w_mw_m^T]K^T.
+\end{align*}
+With $\E[e^-w_m^T]=0$ and deterministic $K,H$, the cross terms vanish. Hence
+\[
+\boxed{P^+=(I-KH)P^-(I-KH)^T+KRK^T.}
+\]
+This is the Joseph covariance update. The first term describes remaining prediction uncertainty, and the second describes the measurement-noise uncertainty transferred into the estimate.
+
+\sub{Why both terms matter}
+\begin{center}
+\begin{tikzpicture}[>=Latex, every node/.style={font=\small\sffamily}, b/.style={draw=teal,rounded corners=2pt,align=center,minimum height=12mm,text width=38mm}]
+\node[b] (p) {Prior error\\$e^-$};
+\node[b,below=9mm of p] (m) {Measurement noise\\$w_m$};
+\node[b,right=9mm of p] (a) {$I-KH$};
+\node[b,right=9mm of m] (k) {$K$};
+\node[b,fill=pale,right=10mm of a,yshift=-10mm] (o) {Posterior error\\$e^+$};
+\draw[->,teal] (p)--(a);\draw[->,teal] (m)--(k);\draw[->,teal] (a.east)--(o.west);\draw[->,teal] (k.east)--(o.west);
+\end{tikzpicture}
+\end{center}
+\key{A subtle assumption.}{It is the \emph{prior} error that must be uncorrelated with the current measurement noise. The posterior error generally contains that noise through $Kw_m$, so the same independence cannot be asserted after the correction.}
+
+\topic{Optimal gain and scalar interpretation}{Choose how strongly the observation should modify the prediction.}
+Expanding the Joseph form and collecting $K$ terms yields
+\[
+P^+=P^--KHP^--P^-H^TK^T+KSK^T,
+\qquad S=HP^-H^T+R.
+\]
+Minimizing the sum of the posterior error variances, $\tr(P^+)$, gives
+\[
+\frac{\partial\tr(P^+)}{\partial K}=-2P^-H^T+2KS=0,
+\qquad
+\boxed{K=P^-H^T(HP^-H^T+R)^{-1}.}
+\]
+For positive definite $S$, the optimum is unique. $P^-H^T$ maps uncertainty from measurement directions into state space; $K$ is not generally a scalar ratio or restricted to the interval $[0,1]$.
+
+With this optimal gain, the Joseph form simplifies algebraically to
+\[
+P^+=(I-KH)P^-.
+\]
+The Joseph expression is useful when numerical roundoff threatens symmetry or positive semidefiniteness.
+
+\sub{Scalar measurement of the state: $H=1$}
+Write the predicted variance as $p$ and measurement variance as $r$.
+\[
+ K=\frac{p}{p+r},\qquad
+ \hat x^+=\frac{r\hat x^-+pz}{p+r},\qquad
+ P^+=\frac{pr}{p+r}.
+\]
+Example: a laboratory measurement of temperature. A prior estimate of $20$ degrees with standard deviation $2$ degrees is combined with a reading of $23$ degrees with standard deviation $1$ degree. Under independent unbiased errors, $p=4$, $r=1$, $K=0.8$, $\hat x^+=22.4$ degrees, $P^+=0.8$ square degrees.
+\begin{center}
+\begin{tikzpicture}[x=1.5cm,y=0.55cm,font=\small,>=Latex]
+\draw[->,gray] (0,0)--(5.4,0) node[right]{temperature};
+\foreach \x/\lab in {0/19,1/20,2/21,3/22,4/23,5/24}{\draw[gray] (\x,.1)--(\x,-.1) node[below]{\lab};}
+\draw[navy,thick] (1,0)--(1,1.3) node[above]{prior};
+\draw[teal,thick] (4,0)--(4,1.3) node[above]{measurement};
+\draw[black,very thick] (3.4,0)--(3.4,-1) node[below]{posterior 22.4};
+\end{tikzpicture}
+\end{center}
+\sub{Observability and convergence}
+A sensor that observes only the sum $x_1+x_2$ cannot separate two constant unknowns without additional information. Distinct time evolution or additional independent measurements may make both identifiable. Correlations in $P$ can permit indirect corrections but do not create missing information. Noise can also mask weakly observable effects.
+A steady covariance or gain may emerge under suitable stationary-model and observability/stability conditions. It is not guaranteed, and the equilibrium balances uncertainty added during prediction with uncertainty removed by informative measurements.
+
+\topic{Attitude and complementary sensor information}{Conceptual notes from the sensor-fusion videos.}
+\sub{Orientation and representation}
+Orientation describes the rotation of a body frame relative to a reference frame. Euler angles (roll, pitch, yaw) are intuitive, but rotations depend on their sequence. A 3--2--1 representation is singular at pitch $\pm90^\circ$ (gimbal lock). Direction cosine matrices and unit quaternions are alternative representations. A quaternion has four components but three rotational degrees of freedom under its unit-norm constraint; $q$ and $-q$ represent the same orientation.
+
+\sub{Sensors: strengths and limitations}\small
+\begin{tabular}{@{}p{0.21\linewidth}p{0.34\linewidth}p{0.37\linewidth}@{}}
+\toprule
+Sensor & What it observes & Important limitation\\
+\midrule
+Gyroscope & Angular velocity components in sensor axes. & Bias and noise cause drift when integrated; initial orientation is necessary. It does not generally measure Euler-angle derivatives directly.\\
+Accelerometer & Specific force along sensor axes. & Gravity can inform tilt when non-gravitational acceleration is negligible or accounted for; translational motion can corrupt this inference. It does not constrain yaw by gravity alone.\\
+Magnetometer & Local magnetic field vector. & External and body-fixed magnetic disturbances can bias heading estimates.\\
+GNSS receiver & Observations supporting position, time and velocity estimates. & Accuracy and update rate depend on equipment, service and environment; a single antenna does not directly measure full attitude.\\
+\bottomrule
+\end{tabular}
+
+\normalsize\sub{Magnetic disturbances}
+Hard-iron effects produce an approximately body-fixed offset (a displaced circle or sphere in an ideal calibration illustration). Soft-iron effects distort the magnetic response (ellipse or ellipsoid). Calibration can reduce stable body-fixed effects; variable external interference is not necessarily removed by calibration.
+\begin{center}
+\begin{tikzpicture}[x=0.9cm,y=0.8cm,font=\small]
+\foreach \x/\lab in {0/Ideal,4/Hard iron,8/Soft iron}{
+\begin{scope}[shift={(\x,0)}]
+\draw[gray,thin,->] (-1.25,0)--(1.35,0);
+\draw[gray,thin,->] (0,-1.05)--(0,1.05);
+\node[below] at (0,-1.15){\lab};
+\end{scope}}
+\draw[teal,thick] (0,0) circle (.78);
+\draw[teal,thick] (4.38,.22) circle (.78);
+\fill[teal] (4.38,.22) circle (.045);
+\draw[teal,thick,rotate around={27:(8,0)}] (8,0) ellipse (1.1 and .47);
+\end{tikzpicture}
+\end{center}
+\sub{Complementary information}
+Gyroscope information describes short-term rotation; gravity and magnetic-field observations can provide reference directions under suitable conditions. Inertial and GNSS measurements likewise have complementary error and time characteristics. Performance and convergence depend on the equipment and assumptions.
+
+\topic{Review and reading record}{Corrections to carry back into the handwritten notes.}
+\begin{tabular}{@{}p{0.31\linewidth}p{0.61\linewidth}@{}}
+\toprule
+Notebook point & Clarification\\
+\midrule
+$R$ and innovation & Use the true state in the definition of $R$; use the prior estimate for the innovation with covariance $S=HP^-H^T+R$.\\
+Covariance & Off-diagonal entries are covariances. Zero error mean is needed to interpret the uncentered second moment as covariance.\\
+Prediction and noise & $Q$ need not be diagonal; $Q_0$ neglects propagation within the current interval. In steady operation, process noise is the source of uncertainty added in prediction.\\
+Gyroscope and angles & Body-axis angular rates are not generally roll, pitch and yaw derivatives. Gravity alone cannot determine heading.\\
+Sensor fusion & Independent information can reduce uncertainty; common correlated noise cannot simply be averaged away. Receiver precision and rate depend on the equipment.\\
+Kalman gain & The scalar gain interpretation requires $H=1$. The matrix gain converts an innovation to a state correction.\\
+\bottomrule
+\end{tabular}
+
+\sub{Open-loop and closed-loop terminology}
+The prediction--correction recursion shown earlier does not by itself identify an open-loop or closed-loop error-state architecture. In the terminology of the navigation text, the distinction concerns whether estimated errors are fed back into a nominal solution or merely used to correct the reported result. It is distinct from feedback control of physical actuators. In the additive linear error-state case, fully feeding back the correction resets the error estimate but does not reset its covariance.
+
+\sub{Next study steps}
+\begin{enumerate}
+\item Consolidate the difference between state and error-state estimation.
+\item Review the linear filter using simple scalar numerical exercises and check the meaning of each covariance.
+\item Continue Groves Section 3.3 and the relevant assigned reading before expanding the guide. Nonlinear estimation and real-world integration validation remain outside this version.
+\end{enumerate}
+
+\sub{Reading sources and traceability}\small
+\begin{itemize}
+\item P. D. Groves, \emph{Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems}, Artech House, 2008, Chapter 3, especially Section 3.2 (edition inferred from the page numbering supplied).
+\item Introductory Kalman-filter lesson series, Parts 1--3, supplied lecture PDFs; Part 1: \href{https://www.youtube.com/watch?v=HCd-leV8OkU}{video link}.
+\item MathWorks, Brian Douglas, \emph{Sensor Fusion} video series, \href{https://www.youtube.com/playlist?list=PLn8PRpmsu08ryYoBpEKzoMOveSTyS-h4a}{playlist}.
+\item Primary source for this synthesis: 17 handwritten pages provided on 29 December 2026 (12 pages of Groves notes and five pages of sensor-fusion notes). Concepts were reorganized by topic. The examples, diagrams and clarifications in this guide are explanatory additions.
+\end{itemize}
+\normalsize
+\topic{Scalar filter: constant temperature}{Experiment 01 / effect of the process-noise assumption}
+\textbf{Protocol.} All scalar experiments use synthetic temperature observations, 100 samples, a measurement standard deviation of $2\,^{\circ}\mathrm C$, $R=4$, $\hat x_0=15$ and $P_0=25$. The transition and measurement coefficients are $\Phi=H=1$. The supplied MATLAB figures use the same seeded noise sequence. No real sensor data are involved.
+\newcommand{\casefig}[3]{\par\medskip\begin{center}\includegraphics[width=\linewidth,height=64mm,keepaspectratio]{#1}\par\small\textcolor{muted}{\textbf{#2} #3}\end{center}}
+\casefig{../01_Scalar_KF/Results/01_constant_Q0.png}{Figure 1.}{$Q=0$: the estimate smooths the observations and $P,K$ approach zero.}
+\casefig{../01_Scalar_KF/Results/02_constant_Q05.png}{Figure 2.}{$Q=0.5$: the estimate is more responsive to measurements; covariance and gain approach nonzero steady values.}
+\key{Interpretation.}{With a constant true state and independent measurement noise, $Q=0$ is consistent with the physical model. Adding $Q$ expresses uncertainty about the process, but it does not change the simulated truth in these runs. For $Q=0$, $P_{100}=(1/25+100/4)^{-1}\approx0.03994$. For $Q=0.5$, the theoretical stationary posterior covariance is about $1.1861$ and the gain about $0.2965$.}
+
+\topic{Scalar filter: abrupt change}{Experiment 01 / responsiveness versus noise rejection}
+The true temperature is $20\,^{\circ}\mathrm C$ for the first 50 samples and $24\,^{\circ}\mathrm C$ thereafter. The filter is not informed of the step.
+\casefig{../01_Scalar_KF/Results/03_step_Q0.png}{Figure 3.}{$Q=0$: the small gain causes a slow correction after the step. The estimate ends near the mean of the two regimes.}
+\casefig{../01_Scalar_KF/Results/04_step_Q05.png}{Figure 4.}{$Q=0.5$: the nonzero gain permits a much faster response, with increased sensitivity to measurement fluctuations.}
+\key{Interpretation.}{The first filter reports decreasing uncertainty even when the actual estimation error increases. The covariance is conditional on the assumptions used by the estimator; it is not a direct measurement of the actual error. A small covariance does not guarantee an accurate estimate when the model is wrong.}
+
+\topic{Scalar filter: linear heating without known input}{Experiment 01 / deliberate model mismatch}
+The true temperature increases by $0.1\,^{\circ}\mathrm C$ per sample, from 20 to $29.9\,^{\circ}\mathrm C$. The filter still assumes a constant state.
+\casefig{../01_Scalar_KF/Results/05_ramp_Q0_unknown_rate.png}{Figure 5.}{$Q=0$: increasing systematic underestimation, despite decreasing covariance and gain.}
+\casefig{../01_Scalar_KF/Results/06_ramp_Q05_unknown_rate.png}{Figure 6.}{$Q=0.5$: better tracking, at the expense of greater measurement-noise sensitivity.}
+With $Q=0$, the estimator behaves like a weighted cumulative mean and the final value is expected near $24.95\,^{\circ}\mathrm C$ (apart from the initial prior and measurement noise). Increasing $Q$ compensates for part of the unmodelled trend without explicitly modelling it.
+\key{Design lesson.}{Process uncertainty can improve adaptability, but it should not be used as a substitute for a justified physical model.}
+
+\topic{Scalar filter: linear heating with known input}{Experiment 01 / improved physical model}
+The third ramp run explicitly includes the known heating increment:
+\[
+\hat x_k^-=\Phi\hat x_{k-1}^+ + Bu_k,
+\qquad \Phi=B=1,\quad u_k=0.1.
+\]
+Here $Q=0$ and the input is assumed exactly known. All other scalar filter parameters are unchanged.
+\casefig{../01_Scalar_KF/Results/07_ramp_Q0_known_rate.png}{Figure 7.}{Known heating input; the estimate follows the true ramp while remaining smooth.}
+
+\sub{Comparison of the three ramp cases}
+\begin{tabular}{@{}p{0.25\linewidth}p{0.17\linewidth}p{0.48\linewidth}@{}}
+\toprule
+Model & $Q$ & Observed behavior\\
+\midrule
+Constant & 0 & Persistent lag and overconfidence\\
+Constant & 0.5 & Improved tracking; more fluctuations\\
+Known heating & 0 & Close tracking and low noise\\
+\bottomrule
+\end{tabular}
+\vspace{3mm}
+
+The first and third ramp runs have identical covariance and gain histories because the known deterministic input does not affect the covariance recursion. Their accuracy is nevertheless different.
+
+\key{Main conclusion.}{Accurate physical modelling improves estimation accuracy; representing process uncertainty appropriately supports adaptability to unmodelled dynamics. Their roles are complementary, not interchangeable.}
+
+\sub{Limitations and quantitative follow-up}
+The figures are individual synthetic-data runs supplied by the learner. Final raw MATLAB vectors and numerical RMSE values were not supplied. The accompanying reorganized scripts compute RMSE and mean error on execution; the results must be checked in MATLAB before adding a numerical performance table.
+
+\topic{Matrix filter: estimating an unmeasured state}{Experiment 02 / state augmentation}
+Let $x=(T,\dot T)^T$. The true temperature at $t=0$ is $20\,^{\circ}\mathrm C$ and its true constant heating rate is $0.1\,^{\circ}\mathrm C/\mathrm s$. The first measurement is at $t=1\,\mathrm s$. Unlike the last scalar trial, the filter is not given the true heating rate.
+\[
+\Phi=\begin{bmatrix}1&\Delta t\\0&1\end{bmatrix},
+\quad H=\begin{bmatrix}1&0\end{bmatrix},
+\quad Q=0_{2\times2},\quad R=4,\quad \Delta t=1.
+\]
+\[
+\hat x_0=\begin{bmatrix}15\\0\end{bmatrix},
+\qquad P_0=\begin{bmatrix}25&0\\0&0.04\end{bmatrix}.
+\]
+\casefig{../02_Matrix_KF/Results/01_coupled_states.png}{Figure 8.}{The temperature estimate follows the ramp; the initially unknown heating rate approaches its true value.}
+\casefig{../02_Matrix_KF/Results/02_coupled_covariance.png}{Figure 9.}{The diagonal variances decline. The cross-covariance grows initially, reaches a maximum, then declines.}
+\key{Observation.}{Only temperature is measured. The improvement in the heating-rate estimate comes from the model coupling and repeated temperature observations, not from a hidden second sensor.}
+
+\topic{Matrix filter: covariance and gain}{Experiment 02 / explaining indirect corrections}
+Using $Q=0$ and the coupled transition matrix, the prior cross-covariance is
+\[
+P^-_{12,k}=P^+_{12,k-1}+\Delta t\,P^+_{22,k-1}.
+\]
+Even when the initial cross-covariance is zero, propagation generates it. The gain for the single temperature measurement is
+\[
+K_k=\frac{1}{P^-_{11,k}+R}
+\begin{bmatrix}P^-_{11,k}\\P^-_{21,k}\end{bmatrix}.
+\]
+The second gain component can therefore convert a temperature innovation into a correction of the heating rate. For this particular scalar-measurement model, $K_{2,k}=P^+_{21,k}/R$.
+\casefig{../02_Matrix_KF/Results/03_coupled_gain.png}{Figure 10.}{The heating-rate gain rises when coupling becomes informative, then declines as the modelled uncertainty reduces.}
+
+\sub{Observability in this example}
+For the time-invariant linear model, stack two successive measurement equations into the observability matrix:
+\[
+\mathcal O=\begin{bmatrix}H\\H\Phi\end{bmatrix}
+=\begin{bmatrix}1&0\\1&\Delta t\end{bmatrix}.
+\]
+It has rank two when $\Delta t\ne0$. Thus both state components can be inferred from ideal noiseless observations over time. In the actual noisy case, uncertainty and convergence still depend on the measurement quality and prior assumptions.
+
+\key{MATLAB learning point.}{The state and gain histories store columns; the covariance history stores full matrices. The single measurement vector must contain only the temperature row, not both rows of the true state array.}
+
+\topic{Matrix filter: decoupled model}{Experiment 02 / deliberate loss of observability}
+Replacing $\Phi$ by $I_2$ while leaving the simulated truth unchanged removes the mathematical dependence of temperature on the estimated heating rate. The resulting observability matrix has rank one.
+\begin{center}
+\includegraphics[width=\linewidth,height=53mm,keepaspectratio]{../02_Matrix_KF/Results/04_decoupled_states.png}\par
+\small\textcolor{muted}{\textbf{Figure 11.} Heating rate stays at its initial estimate; temperature tracking deteriorates.}\par\medskip
+\includegraphics[width=\linewidth,height=53mm,keepaspectratio]{../02_Matrix_KF/Results/05_decoupled_covariance.png}\par
+\small\textcolor{muted}{\textbf{Figure 12.} $P_{12}=0$ and $P_{22}=0.04$ throughout (note the broad vertical axis).}\par\medskip
+\includegraphics[width=\linewidth,height=53mm,keepaspectratio]{../02_Matrix_KF/Results/06_decoupled_gain.png}\par
+\small\textcolor{muted}{\textbf{Figure 13.} The second gain component is exactly zero.}
+\end{center}
+\key{Main conclusion.}{An unobservable, initially uncorrelated and decoupled state with no process noise retains its initial uncertainty. A filter needs informative observations or valid model relationships; it cannot create missing information.}
+
+\topic{Project record and next steps}{Version 0.2 / learning milestone}
+\sub{What has been completed}
+\begin{itemize}
+\item Two original educational MATLAB exercises based on synthetic temperature data.
+\item Seven scalar scenarios: constant state, step, and ramp under different process-noise and model assumptions.
+\item Coupled and decoupled models, illustrating observability and cross-covariance.
+\item Qualitative comparison of the supplied MATLAB figures, supported by theoretical calculations.
+\end{itemize}
+
+\sub{What remains open}
+A numerical comparison of RMSE, mean estimation error and uncertainty consistency is a natural next step. A single realization cannot establish statistical consistency. Repeated trials under a correctly specified noise model would be needed for that assessment. Nonlinear estimation and practical multisensor architectures remain future reading topics.
+
+\sub{Traceability and reproducibility}
+The original study guide was based on 17 handwritten pages and the learning resources listed in Section 9. Figures 1--13 are the learner's submitted MATLAB screenshots (29--30 December 2026), converted to PNG without changing the displayed curves. The result folders include a mapping to the original filenames. The two MATLAB files in the accompanying package consolidate the script fragments shared in the discussion and selected case configurations; they are not byte-for-byte copies of the learner's final local files and have not been executed in MATLAB here. Run them in the intended environment and compare with the original plots before treating the outputs as verified.
+
+\sub{Learning and authorship statement}
+This is personal educational work. ChatGPT was used as a tutor, to help review code, clarify mathematics, organize results and typeset the study guide. The learner performed the illustrated MATLAB exercises. No proprietary employer information, real-world navigation data or employer endorsement is included or claimed. The textbook and tutorial materials themselves are not redistributed.
+
+\key{Next milestone.}{Validate the scripts and numerical metrics, preserve the current results, and proceed to a small independent laboratory sensor-fusion example and further theoretical reading.}
+
+\end{document}
