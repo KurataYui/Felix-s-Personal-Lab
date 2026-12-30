@@ -23,11 +23,11 @@ When the heating rate is included in the physical model, its estimate approaches
 
 ## Reproduce
 
-Open the relevant script in MATLAB, select its `case_id` and run the complete file. No specialized estimation toolbox is used. The files are consolidated versions of the learner's shared script fragments. They have not been independently executed in MATLAB during packaging; compare with the supplied screenshots and the original local scripts. The added RMSE and mean-error code still requires numerical validation.
+Open the relevant script in MATLAB, select its `case_id` and run the complete file. No specialized estimation toolbox is used. The consolidated scripts contain selectable cases. The learner's four original MATLAB files are preserved byte-for-byte in the respective `MATLAB/Original/` directories, with links and saved configurations documented in each exercise README. Independent MATLAB execution remains pending; compare with the supplied screenshots and original scripts. The added RMSE and mean-error code still requires numerical validation.
 
 ## Status
 
-- Scalar and matrix KF exercises performed; original learner screenshots included.
+- Scalar and matrix KF exercises performed; original learner screenshots and four original MATLAB scripts included.
 - Theory notes and qualitative results documented.
 - Numerical reproducibility, consistency checks, further nonlinear estimation and multisensor reading remain in progress.
 

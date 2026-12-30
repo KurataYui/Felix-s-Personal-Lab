@@ -13,7 +13,11 @@ Two states: temperature and rate of temperature change. True initial temperature
 
 ## Run
 
-Open [matrix_kalman_filter_02.m](MATLAB/matrix_kalman_filter_02.m), select `case_id`, and run. The reorganized script uses the learner's equations and initial values, includes a dimension check, separates gain plots by unit, and adds numerical error summaries. Compare with the local source and screenshots; MATLAB execution of the packaged file has not been verified.
+Open [matrix_kalman_filter_02.m](MATLAB/matrix_kalman_filter_02.m), select `case_id`, and run. The reorganized script uses the learner's equations and initial values, includes a dimension check, separates gain plots by unit, and adds numerical error summaries. Compare with the original source below and screenshots; MATLAB execution of the packaged file has not been verified.
+
+## Original MATLAB script
+
+[Download the original matrix_kalman_filter_02.m](MATLAB/Original/matrix_kalman_filter_02.m). The learner supplied this exact file, preserved byte-for-byte. Its saved configuration is case 2 (identity transition matrix, deliberately decoupled). In the coupled experiment, the transition matrix instead includes the time-step term in its upper-right entry. The consolidated script above provides both cases without manually editing the original. Independent MATLAB execution remains pending.
 
 ## Takeaways
 
