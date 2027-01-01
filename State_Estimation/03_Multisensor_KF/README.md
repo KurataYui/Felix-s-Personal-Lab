@@ -62,7 +62,7 @@ Open [multisensor_kalman_filter_03.m](MATLAB/multisensor_kalman_filter_03.m), se
 - [Multisensor_KF_03.m](MATLAB/Original/Multisensor_KF_03.m): sequential fused estimator; saved configuration is ramp with Q = 0.05.
 - [Multisensor_KF_03_answer_per_sensor.m](MATLAB/Original/Multisensor_KF_03_answer_per_sensor.m): A, B and A+B comparison; saved configuration is ramp with Q = 0.05.
 
-Both originals are preserved byte-for-byte, with their original comments. The latter was uploaded with a duplicate-filename suffix `(1)`, removed only in the repository filename. Screenshots are from learner-supplied MATLAB runs; WebP files were converted to PNG for consistent display. The case 3 comparison source had a misleading Q_0_05 filename, but the plotted ramp lag, collapsing covariance and reported RMSE match Q = 0. All four comparative screenshots are now included.
+Both originals are preserved byte-for-byte, with their original comments. Screenshots are from learner-supplied MATLAB runs; WebP files were converted to PNG for consistent display. All four comparative screenshots are now included.
 
 ## Takeaways and limitations
 
