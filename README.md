@@ -5,8 +5,9 @@ A personal engineering learning repository containing original educational exerc
 
 ## Projects
 
-- [State Estimation](State_Estimation/README.md) — Kalman filtering, uncertainty models, scalar and matrix estimators, and observability using synthetic thermal examples.
+- [State Estimation](State_Estimation/README.md) — Kalman filtering, uncertainty models, scalar and matrix estimators, observability, and multi-rate sensor fusion using synthetic thermal examples.
 
 ## Approach
 
 Each exercise documents the physical model, assumptions, implementation, results and limitations. Results are gradually checked and expanded as the learning project develops.
+
