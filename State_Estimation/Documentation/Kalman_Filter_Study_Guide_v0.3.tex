@@ -524,7 +524,7 @@ For direct independent measurements, a scalar update gives $(P^+)^{-1}=(P^-)^{-1
 All three estimators start from identical independent priors and use the same available measurements, drawn with MATLAB \texttt{rng(7)}. The A-only, B-only and A+B filters are compared on the same truth and time grid.
 \casefig{../03_Multisensor_KF/Results/05_comparison_ramp_Q0.png}{Figure 17.}{Ramp, $Q=0$: the constant-state model causes increasing lag; the fusion cannot correct the missing dynamics.}
 \casefig{../03_Multisensor_KF/Results/06_comparison_ramp_Q005.png}{Figure 18.}{Ramp, $Q=0.05$: nonzero gains allow tracking. Fusion gives smaller RMSE for this run.}
-\key{Limitations.}{Original comparison screenshots have swapped B and A+B covariance colors relative to the temperature panel. The detailed covariance screenshot and consolidated MATLAB script correct that presentation issue. Figure 17's source filename mentions $Q=0.05$, but the actual lag, covariance and reported metrics agree with $Q=0$. No unprovided comparison figure has been invented.}
+\key{Limitations.}{Original comparison screenshots have swapped B and A+B covariance colors relative to the temperature panel. The detailed covariance screenshot and consolidated MATLAB script correct that presentation issue. Figure 17's source filename mentions $Q=0.05$, but the actual lag, covariance and reported metrics agree with $Q=0$. The repository contains the supplied comparisons for all four configurations.}
 \sub{Physical meaning}
 Adding process uncertainty is not equivalent to adding the heating dynamics. For a constant truth, $Q=0$ is consistent with the physical model; for a nonzero ramp the model is deliberately mismatched. The original matrix KF exercise shows a different approach: estimate the heating rate explicitly.
 
@@ -557,7 +557,7 @@ Ramp, $Q=0.05$ & A & 0.45901 & -0.072915 & 0.46774 & -0.083638\\
 \bottomrule
 \end{tabular}
 \end{center}
-All entries are in $^\circ$C. These are learner-reported MATLAB values for one seeded noise realization, not independent reruns. The comparative screenshot for the constant $Q=0.05$ case is not available, but its fused gain plot and metrics are included.
+All entries are in $^\circ$C. These are learner-reported MATLAB values for one seeded noise realization, not independent reruns. The repository includes both the comparative screenshot and fused gain plot for the constant $Q=0.05$ case, along with its metrics.
 \sub{Main observations}
 \begin{itemize}
 \item For the ramp with $Q=0.05$, the fused post-transient RMSE is 23.2\% lower than A's and 9.0\% lower than B's. B's full-run RMSE is inflated by the first nine estimates at the initial temperature.

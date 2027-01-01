@@ -14,7 +14,7 @@ The guide consolidates 17 handwritten pages from introductory tutorials and the 
 |---|---|---|
 | [01 — Scalar Kalman filter](01_Scalar_KF/) | Constant state, step and ramp; process noise, model mismatch and known input | Seven MATLAB screenshots |
 | [02 — Matrix Kalman filter](02_Matrix_KF/) | Temperature and heating rate; indirect estimation and observability | Six MATLAB screenshots |
-| [03 — Multisensor Kalman filter](03_Multisensor_KF/) | Multi-rate measurements, sequential fusion, periodic covariance and model mismatch | Seven MATLAB screenshots and 12 metric rows |
+| [03 — Multisensor Kalman filter](03_Multisensor_KF/) | Multi-rate measurements, sequential fusion, periodic covariance and model mismatch | Eight MATLAB screenshots and 12 metric rows |
 
 ### Selected result
 
