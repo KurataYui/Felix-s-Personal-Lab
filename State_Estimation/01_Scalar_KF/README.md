@@ -7,7 +7,7 @@
 100 samples; measurement standard deviation 2 °C; R = 4 °C²; initial estimate 15 °C; initial variance 25 °C². The estimator observes synthetic temperature only. Seed: `rng(7)`.
 
 | Case ID | Truth | Model input | Q | Original result |
-|---|---|---|---|---:|---|
+|---|---|---|---:|---|
 | 1 | Constant, 20 °C | None | 0 | [Figure](Results/01_constant_Q0.png) |
 | 2 | Constant, 20 °C | None | 0.5 | [Figure](Results/02_constant_Q05.png) |
 | 3 | Step 20 → 24 °C | None | 0 | [Figure](Results/03_step_Q0.png) |

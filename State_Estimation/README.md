@@ -32,5 +32,5 @@ Open the relevant script in MATLAB, select its `case_id` and run the complete fi
 - Theory notes, qualitative results, deterministic periodic covariance calculation and multi-rate metrics from my MATLAB simulations documented.
 - Independent execution of consolidated scripts, statistical consistency checks and nonlinear estimation remain in progress. Next demonstrator: a gravity-drained water tank.
 
-All examples use synthetic data for educational purposes. The tutorials and book are referenced rather than redistributed. I have used ChatGPT for tutoring, code review, assistance with code consolidation, documentation organization and typesetting. No proprietary employer information or endorsement is included.
+All examples use synthetic data for educational purposes. The tutorials and book are referenced rather than redistributed. No proprietary employer information or endorsement is included.
 
