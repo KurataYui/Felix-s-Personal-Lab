@@ -1,12 +1,14 @@
 # State Estimation
 
-I am exploring linear Kalman filtering, uncertainty modelling, observability and multi-rate sensor fusion with synthetic thermal systems. I use elementary MATLAB matrix operations rather than a prebuilt Kalman-filter object so I can understand the underlying algorithms.
+I am exploring linear Kalman filtering, uncertainty modelling, observability and multi-rate sensor fusion with synthetic thermal and hydraulic systems. I use elementary MATLAB matrix operations rather than a prebuilt Kalman-filter object so I can understand the underlying algorithms.
 
 ## Study guide
 
 [Kalman Filtering and Sensor Fusion — v0.3 (LaTeX source)](Documentation/Kalman_Filter_Study_Guide_v0.3.tex) · [Previous v0.2 PDF](Documentation/Kalman_Filter_Study_Guide_v0.2.pdf) · [v0.2 source](Documentation/Kalman_Filter_Study_Guide_v0.2.tex)
 
 The guide consolidates my 17 pages of handwritten notes from introductory tutorials and my initial reading of Groves, then documents my first three numerical exercises. Version 0.3 adds multi-rate fusion, periodic covariance derivations and all 12 rows of metrics from my MATLAB runs. The updated PDF is pending compilation.
+
+Exercise 04 is documented separately in its own README.
 
 ## Exercises
 
@@ -15,6 +17,7 @@ The guide consolidates my 17 pages of handwritten notes from introductory tutori
 | [01 — Scalar Kalman filter](01_Scalar_KF/) | Constant state, step and ramp; process noise, model mismatch and known input | Seven MATLAB screenshots |
 | [02 — Matrix Kalman filter](02_Matrix_KF/) | Temperature and heating rate; indirect estimation and observability | Six MATLAB screenshots |
 | [03 — Multisensor Kalman filter](03_Multisensor_KF/) | Multi-rate measurements, sequential fusion, periodic covariance and model mismatch | Eight MATLAB screenshots and 12 metric rows |
+| [04 — Nonlinear water tank: KF vs. EKF](04_Water_Tank_EKF/) | Physical modeling, fixed linearization, nonlinear propagation and multi-rate updates | Two MATLAB screenshots and two metric rows |
 
 ### Selected result
 
@@ -24,13 +27,14 @@ A updates at 10 Hz; B updates at 1 Hz with lower measurement variance. The fused
 
 ## Reproduce
 
-Open the relevant script in MATLAB, select its `case_id` and run the complete file. No specialized estimation toolbox is used. The consolidated scripts contain selectable cases. I have kept my six original MATLAB files byte-for-byte in the respective `MATLAB/Original/` directories, with links and saved configurations documented in each exercise README. A complete MATLAB rerun of the consolidated files remains pending; compare with the original screenshots and scripts. Exercise 03 includes the metrics I obtained in the MATLAB command window for all four cases; earlier exercises still need their added numerical metrics checked.
+Open the relevant script in MATLAB and run the complete file. Exercises 01–03 use a selectable `case_id`; exercise 04 uses a single physical scenario. No specialized estimation toolbox is used. The consolidated scripts contain selectable cases. I have kept my six original MATLAB files byte-for-byte in the respective `MATLAB/Original/` directories, with links and saved configurations documented in each exercise README. A complete MATLAB rerun of the consolidated files remains pending; compare with the original screenshots and scripts. Exercise 03 includes the metrics I obtained in the MATLAB command window for all four cases; earlier exercises still need their added numerical metrics checked. Exercise 04 includes my original final MATLAB script and the reported KF/EKF metrics.
 
 ## Status
 
-- Completed my scalar, matrix and multi-rate multisensor KF exercises; eight multi-rate screenshots, the earlier figures and six original MATLAB scripts are included.
-- Theory notes, qualitative results, deterministic periodic covariance calculation and multi-rate metrics from my MATLAB simulations documented.
-- Independent execution of consolidated scripts, statistical consistency checks and nonlinear estimation remain in progress. Next demonstrator: a gravity-drained water tank.
+- Completed my scalar, matrix, multi-rate multisensor KF and nonlinear water-tank KF/EKF exercises.
+- Theory notes, qualitative results, deterministic periodic covariance calculations and quantitative KF/EKF metrics from my MATLAB simulations documented.
+- Independent execution of consolidated scripts and statistical consistency checks remain open. Next demonstrator: 2D GNSS–IMU navigation.
 
 All examples use synthetic data for educational purposes. The tutorials and book are referenced rather than redistributed. No proprietary employer information or endorsement is included.
+
 
