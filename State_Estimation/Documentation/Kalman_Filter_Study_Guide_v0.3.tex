@@ -35,7 +35,7 @@
 \vspace{5mm}
 
 \section{\textcolor{navy}{Purpose and scope}}
-This guide consolidates the handwritten notes from the introductory Kalman-filter and sensor-fusion lessons, together with the initial reading of Groves, Chapter 3 (principally Section 3.2). It uses the notation of the book and highlights where physical interpretation matters. It is an evolving learning document with synthetic MATLAB experiments, not a validated engineering design.
+In this guide I consolidate my handwritten notes from the introductory Kalman-filter and sensor-fusion lessons, together with my initial reading of Groves, Chapter 3 (principally Section 3.2). I use the notation of the book and highlight where physical interpretation matters. This is my evolving learning document with synthetic MATLAB experiments, not a validated engineering design.
 
 The central task is to estimate unknown quantities from a physical or statistical model and noisy observations. The estimate alone is not enough: its uncertainty must also be described.
 
@@ -376,14 +376,14 @@ The prediction--correction recursion shown earlier does not by itself identify a
 
 \sub{Reading sources and traceability}\small
 \begin{itemize}
-\item P. D. Groves, \emph{Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems}, Artech House, 2008, Chapter 3, especially Section 3.2 (edition inferred from the page numbering supplied).
-\item Introductory Kalman-filter lesson series, Parts 1--3, supplied lecture PDFs; Part 1: \href{https://www.youtube.com/watch?v=HCd-leV8OkU}{video link}.
+\item P. D. Groves, \emph{Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems}, Artech House, 2008, Chapter 3, especially Section 3.2 (edition inferred from the page numbering of my reading material).
+\item Introductory Kalman-filter lesson series, Parts 1--3, lecture PDFs; Part 1: \href{https://www.youtube.com/watch?v=HCd-leV8OkU}{video link}.
 \item MathWorks, Brian Douglas, \emph{Sensor Fusion} video series, \href{https://www.youtube.com/playlist?list=PLn8PRpmsu08ryYoBpEKzoMOveSTyS-h4a}{playlist}.
 \item Primary source for this synthesis: 17 handwritten pages provided on 29 December 2026 (12 pages of Groves notes and five pages of sensor-fusion notes). Concepts were reorganized by topic. The examples, diagrams and clarifications in this guide are explanatory additions.
 \end{itemize}
 \normalsize
 \topic{Scalar filter: constant temperature}{Experiment 01 / effect of the process-noise assumption}
-\textbf{Protocol.} All scalar experiments use synthetic temperature observations, 100 samples, a measurement standard deviation of $2\,^{\circ}\mathrm C$, $R=4$, $\hat x_0=15$ and $P_0=25$. The transition and measurement coefficients are $\Phi=H=1$. The supplied MATLAB figures use the same seeded noise sequence. No real sensor data are involved.
+\textbf{Protocol.} All scalar experiments use synthetic temperature observations, 100 samples, a measurement standard deviation of $2\,^{\circ}\mathrm C$, $R=4$, $\hat x_0=15$ and $P_0=25$. The transition and measurement coefficients are $\Phi=H=1$. My original MATLAB figures use the same seeded noise sequence. No real sensor data are involved.
 \newcommand{\casefig}[3]{\par\medskip\begin{center}\includegraphics[width=\linewidth,height=64mm,keepaspectratio]{#1}\par\small\textcolor{muted}{\textbf{#2} #3}\end{center}}
 \casefig{../01_Scalar_KF/Results/01_constant_Q0.png}{Figure 1.}{$Q=0$: the estimate smooths the observations and $P,K$ approach zero.}
 \casefig{../01_Scalar_KF/Results/02_constant_Q05.png}{Figure 2.}{$Q=0.5$: the estimate is more responsive to measurements; covariance and gain approach nonzero steady values.}
@@ -428,7 +428,7 @@ The first and third ramp runs have identical covariance and gain histories becau
 \key{Main conclusion.}{Accurate physical modelling improves estimation accuracy; representing process uncertainty appropriately supports adaptability to unmodelled dynamics. Their roles are complementary, not interchangeable.}
 
 \sub{Limitations and quantitative follow-up}
-The figures are individual synthetic-data runs supplied by the learner. Final raw MATLAB vectors and numerical RMSE values were not supplied. The accompanying reorganized scripts compute RMSE and mean error on execution; the results must be checked in MATLAB before adding a numerical performance table.
+The figures are from my individual synthetic-data runs. I did not record the final raw MATLAB vectors or numerical RMSE values for these runs. The consolidated script computes RMSE and mean error on execution; these results must be checked in MATLAB before adding a numerical performance table.
 
 \topic{Matrix filter: estimating an unmeasured state}{Experiment 02 / state augmentation}
 Let $x=(T,\dot T)^T$. The true temperature at $t=0$ is $20\,^{\circ}\mathrm C$ and its true constant heating rate is $0.1\,^{\circ}\mathrm C/\mathrm s$. The first measurement is at $t=1\,\mathrm s$. Unlike the last scalar trial, the filter is not given the true heating rate.
@@ -524,12 +524,12 @@ For direct independent measurements, a scalar update gives $(P^+)^{-1}=(P^-)^{-1
 All three estimators start from identical independent priors and use the same available measurements, drawn with MATLAB \texttt{rng(7)}. The A-only, B-only and A+B filters are compared on the same truth and time grid.
 \casefig{../03_Multisensor_KF/Results/05_comparison_ramp_Q0.png}{Figure 17.}{Ramp, $Q=0$: the constant-state model causes increasing lag; the fusion cannot correct the missing dynamics.}
 \casefig{../03_Multisensor_KF/Results/06_comparison_ramp_Q005.png}{Figure 18.}{Ramp, $Q=0.05$: nonzero gains allow tracking. Fusion gives smaller RMSE for this run.}
-\key{Limitations.}{Original comparison screenshots have swapped B and A+B covariance colors relative to the temperature panel. The detailed covariance screenshot and consolidated MATLAB script correct that presentation issue. Figure 17's source filename mentions $Q=0.05$, but the actual lag, covariance and reported metrics agree with $Q=0$. The repository contains the supplied comparisons for all four configurations.}
+\key{Limitations.}{Original comparison screenshots have swapped B and A+B covariance colors relative to the temperature panel. The detailed covariance screenshot and consolidated MATLAB script correct that presentation issue. Figure 17's source filename mentions $Q=0.05$, but the actual lag, covariance and reported metrics agree with $Q=0$. The repository contains my original comparisons for all four configurations.}
 \sub{Physical meaning}
 Adding process uncertainty is not equivalent to adding the heating dynamics. For a constant truth, $Q=0$ is consistent with the physical model; for a nonzero ramp the model is deliberately mismatched. The original matrix KF exercise shows a different approach: estimate the heating rate explicitly.
 
 \topic{Quantitative performance}{Experiment 03 / all four configurations}
-The learner ran the following metric equations in MATLAB's command window, with $e_k=\hat x_k-x_k$. The post-transient window is $t\geq10$ s (not a guarantee of actual error stationarity).
+I evaluated the following metrics in MATLAB's command window, with $e_k=\hat x_k-x_k$. The post-transient window is $t\geq10$ s (not a guarantee of actual error stationarity).
 \[
 \mathrm{RMSE}=\sqrt{\frac1N\sum_{k=1}^N e_k^2},\qquad
 \mathrm{Bias}=\frac1N\sum_{k=1}^N e_k.
@@ -557,7 +557,7 @@ Ramp, $Q=0.05$ & A & 0.45901 & -0.072915 & 0.46774 & -0.083638\\
 \bottomrule
 \end{tabular}
 \end{center}
-All entries are in $^\circ$C. These are learner-reported MATLAB values for one seeded noise realization, not independent reruns. The repository includes both the comparative screenshot and fused gain plot for the constant $Q=0.05$ case, along with its metrics.
+All entries are in $^\circ$C. These are my MATLAB results for one seeded noise realization, not independent reruns. The repository includes both the comparative screenshot and fused gain plot for the constant $Q=0.05$ case, along with its metrics.
 \sub{Main observations}
 \begin{itemize}
 \item For the ramp with $Q=0.05$, the fused post-transient RMSE is 23.2\% lower than A's and 9.0\% lower than B's. B's full-run RMSE is inflated by the first nine estimates at the initial temperature.
@@ -572,17 +572,17 @@ All entries are in $^\circ$C. These are learner-reported MATLAB values for one s
 \item Three original educational MATLAB exercises based on synthetic temperature data.
 \item Seven scalar scenarios: constant state, step, and ramp under different process-noise and model assumptions.
 \item Coupled and decoupled models, illustrating observability and cross-covariance.
-\item Qualitative comparison of supplied MATLAB figures, theoretical covariance checks, and learner-reported metrics for all four multi-rate cases.
+\item Qualitative comparison of my original MATLAB figures, theoretical covariance checks, and my numerical metrics for all four multi-rate cases.
 \end{itemize}
 
 \sub{What remains open}
 Numerical comparisons for the earlier scalar and matrix exercises and uncertainty consistency checks remain open. A single realization cannot establish statistical consistency. Repeated trials under a correctly specified noise model would be needed for that assessment. Nonlinear estimation and practical multisensor architectures remain future reading topics.
 
 \sub{Traceability and reproducibility}
-The original study guide was based on 17 handwritten pages and the learning resources listed in Section 9. Figures 1--13 are the learner's submitted MATLAB screenshots (29--1 January 2027), converted to PNG without changing the displayed curves. The result folders include a mapping to the original filenames. Figures 14--18 are further learner-supplied MATLAB screenshots (1 January 2027). The repository keeps original MATLAB scripts byte-for-byte alongside consolidated selectable-case scripts. The consolidated scripts have not been executed in MATLAB here. Run them in the intended environment and compare with the original plots before treating the outputs as verified.
+I developed the original study guide from 17 pages of my handwritten notes and the learning resources listed in Section 9. Figures 1--13 are from my MATLAB simulations (29--30 December 2026), converted to PNG without changing the displayed curves. The result folders include a mapping to the original filenames. Figures 14--18 are from my further MATLAB simulations (1 January 2027). I keep my original MATLAB scripts byte-for-byte alongside consolidated selectable-case scripts. An end-to-end MATLAB rerun of the consolidated scripts remains pending. Compare their outputs with the original plots before treating the consolidated results as verified.
 
 \sub{Learning and authorship statement}
-This is personal educational work. ChatGPT was used as a tutor, to help review code, clarify mathematics, organize results and typeset the study guide. The learner performed the illustrated MATLAB exercises. No proprietary employer information, real-world navigation data or employer endorsement is included or claimed. The textbook and tutorial materials themselves are not redistributed.
+This is my personal educational project. I performed the illustrated MATLAB exercises and used ChatGPT for tutoring, reviewing code, clarifying mathematics, assistance with code consolidation, organizing results and typesetting the study guide. No proprietary employer information, real-world navigation data or employer endorsement is included or claimed. The textbook and tutorial materials themselves are not redistributed.
 
 \key{Next milestone.}{Proceed to a simulated gravity-drained water tank: derive the physics, compare a locally linearized KF with an EKF, then assess independent sensor measurements and later Simulink integration.}
 

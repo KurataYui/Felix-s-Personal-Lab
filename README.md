@@ -1,7 +1,7 @@
 # Felix-s-Personal-Lab
 Dynamics · Control · Estimation · Simulation · Prototyping
 
-A personal engineering learning repository containing original educational exercises, reproducible simulation scripts, technical notes and observations. Work in progress.
+This is my personal engineering lab, where I explore dynamics, control, estimation and simulation through hands-on projects. I use it to document my self-directed learning, numerical experiments, technical notes and the lessons I take from each project. Work in progress.
 
 ## Projects
 
@@ -9,5 +9,5 @@ A personal engineering learning repository containing original educational exerc
 
 ## Approach
 
-Each exercise documents the physical model, assumptions, implementation, results and limitations. Results are gradually checked and expanded as the learning project develops.
+My approach is to start with the underlying physics and mathematics, implement the model, compare the results with analytical expectations, and document the assumptions and limitations. I progressively extend and verify each exercise as the project develops.
 

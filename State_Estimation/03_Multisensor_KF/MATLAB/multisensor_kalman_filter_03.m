@@ -1,5 +1,5 @@
 % Exercise 03 - Multi-rate scalar Kalman filter.
-% Consolidated from the two original learner scripts. No estimation toolbox.
+% Consolidated from my two original multisensor KF scripts. No estimation toolbox.
 clear; clc; close all;
 
 %% Select scenario
@@ -72,7 +72,7 @@ assert(all(P_hist(:) >= 0));
 assert(all(P_hist(3,:) <= min(P_hist(1,:),P_hist(2,:)) + 1e-12));
 
 %% Performance assessment
-% Originally evaluated by the learner in the MATLAB command window.
+% I originally evaluated these metrics in the MATLAB command window.
 % Error sign: estimate minus truth. Post-transient window is t >= 10 s.
 err = x_est - x_true;
 idx = t >= 10;

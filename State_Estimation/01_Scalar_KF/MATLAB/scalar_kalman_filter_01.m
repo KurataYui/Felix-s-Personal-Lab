@@ -1,7 +1,7 @@
 % Educational scalar KF: synthetic temperature observations.
-% Consolidated from the scripts discussed with the learner.
+% Consolidated from my original scalar KF scripts.
 % Select one case, run the script, and inspect its output.
-% This organized copy should be compared with the learner's original files.
+% Compare this organized copy with my original files.
 clear; clc; close all;
 rng(7);
 
@@ -103,7 +103,7 @@ subplot(3,1,3);
 plot(t,K_hist,'LineWidth',2);
 xlabel('Iteration'); ylabel('Kalman gain'); grid on;
 
-%% Numerical evaluation (new; not reported in supplied screenshots)
+%% Numerical evaluation (new; not reported in original screenshots)
 error_est = x_est - x_true;
 RMSE = sqrt(mean(error_est.^2));
 mean_error = mean(error_est);

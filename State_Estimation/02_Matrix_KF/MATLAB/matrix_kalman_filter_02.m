@@ -1,5 +1,5 @@
 % Educational two-state KF: temperature and constant heating rate.
-% Reorganized from learner's submitted script and discussion.
+% Consolidated from my original matrix KF script.
 clear; clc; close all;
 rng(7);
 
@@ -100,7 +100,7 @@ plot(t,K_hist(2,:),'r','LineWidth',2);
 xlabel('Time [s]'); ylabel('K2 [1/s]'); grid on;
 % The components have different units, hence separate axes.
 
-%% Numerical evaluation (new; not reported in supplied screenshots)
+%% Numerical evaluation (new; not reported in original screenshots)
 error_est = x_est - x_true;
 RMSE = sqrt(mean(error_est.^2,2));
 mean_error = mean(error_est,2);

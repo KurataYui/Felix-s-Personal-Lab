@@ -18,11 +18,11 @@
 
 ## Run
 
-Open [scalar_kalman_filter_01.m](MATLAB/scalar_kalman_filter_01.m), change `case_id`, then run. This consolidated copy follows the shared learning code, but should be compared with the archived original scripts below. It adds RMSE/mean error and an uncertainty plot; no numerical results from those additions are claimed here.
+Open [scalar_kalman_filter_01.m](MATLAB/scalar_kalman_filter_01.m), change `case_id`, then run. The consolidated version brings my original simulations into one script and adds RMSE, mean error and an uncertainty plot. I have kept the original scripts below for comparison; numerical results from the added metrics have not yet been verified.
 
 ## Original MATLAB scripts
 
-These files were supplied by the learner and preserved byte-for-byte, including their original comments and Windows line endings. Each is a snapshot of the configuration saved during the exercise, not a separate saved file for every plotted run.
+I have preserved my original MATLAB scripts byte-for-byte, including their original comments and Windows line endings. Each is a snapshot of the configuration saved during the exercise, not a separate saved file for every plotted run.
 
 | Original script | Saved configuration |
 |---|---|
@@ -30,7 +30,7 @@ These files were supplied by the learner and preserved byte-for-byte, including 
 | [scalar_kalman_filter_01.m](MATLAB/Original/scalar_kalman_filter_01.m) | Case 4: temperature step, Q = 0.5; comments document the earlier runs |
 | [scalar_kalman_filter_01_heating_response.m](MATLAB/Original/scalar_kalman_filter_01_heating_response.m) | Case 7: linear heating, known input, Q = 0 |
 
-For all seven cases without manually changing the original files, use the consolidated script above. The original snapshots preserve the learning process; numerical reproduction of the complete set has not been independently verified in MATLAB.
+For all seven cases without manually changing the original files, use the consolidated script above. I kept the original snapshots to document my learning process. A complete MATLAB rerun of the consolidated version remains pending.
 
 ## Takeaways
 

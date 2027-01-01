@@ -1,6 +1,6 @@
 # Figure provenance
 
-Original user-shared MATLAB screenshots, converted from WebP to PNG at native resolution. No plotted data were reconstructed.
+Screenshots from my original MATLAB simulations, converted from WebP to PNG at native resolution. No plotted data were reconstructed.
 
 | Result | Original filename |
 |---|---|

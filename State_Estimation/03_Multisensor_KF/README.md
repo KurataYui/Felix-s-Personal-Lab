@@ -31,13 +31,13 @@ Independent zero-mean Gaussian measurement noise is generated with MATLAB `rng(7
 | Ramp | 0 | **3.0316** | 3.1017 | 3.0734 |
 | Ramp | 0.05 | 0.46774 | 0.39477 | **0.35936** |
 
-[Full numerical record: RMSE and signed mean error](Results/performance_metrics.csv). All 12 rows were supplied by the learner from MATLAB. The post-transient interval is t >= 10 s, a fixed evaluation window, not a claim that the actual error has reached stationarity. Bias = mean(estimate − truth).
+[Full numerical record: RMSE and signed mean error](Results/performance_metrics.csv). I calculated all 12 rows in the MATLAB command window for my original simulations. The post-transient interval is t >= 10 s, a fixed evaluation window, not a claim that the actual error has reached stationarity. Bias = mean(estimate − truth).
 
 For the ramp with Q = 0.05, fusion reduces post-transient RMSE by 23.2% compared with A and 9.0% compared with B. With Q = 0 the filter becomes increasingly overconfident in its deliberately mismatched constant-state model; fusion cannot remove that mismatch. In the constant Q = 0 case, A alone happens to give the smallest realized RMSE. Lower model-implied covariance is not a deterministic guarantee of lower error in any single noise realization.
 
 ### Covariance in steady periodic operation
 
-![Learner screenshot: last five seconds of the three covariance histories](Results/07_periodic_covariance.png)
+![Last five seconds of the three covariance histories](Results/07_periodic_covariance.png)
 
 Let F_r(p) = r(p+Q)/(p+Q+r) denote one propagation followed by a scalar measurement of variance r, and G_r(p) = rp/(p+r) denote an update alone. For Q = 0.05:
 
@@ -55,14 +55,14 @@ For a scalar random walk of fixed continuous noise intensity q, Q = q dt. Changi
 
 ## Run
 
-Open [multisensor_kalman_filter_03.m](MATLAB/multisensor_kalman_filter_03.m), select `case_id` and run the complete file. It reproduces the three filters, adds gain histories, a covariance zoom, and the same metric formulas used in the learner's MATLAB command window. It also checks nonnegative covariance and the covariance ordering. The consolidated script was reviewed but not executed in MATLAB here; the numerical performance table is the learner's actual command-window output, not a claimed independent rerun.
+Open [multisensor_kalman_filter_03.m](MATLAB/multisensor_kalman_filter_03.m), select `case_id` and run the complete file. It reproduces the three filters, adds gain histories, a covariance zoom, and the same metric formulas I used in the MATLAB command window. It also checks nonnegative covariance and the covariance ordering. A complete MATLAB rerun of the consolidated script remains pending. The numerical performance table records my actual command-window results from the original simulations.
 
 ### Original MATLAB scripts and evidence
 
 - [Multisensor_KF_03.m](MATLAB/Original/Multisensor_KF_03.m): sequential fused estimator; saved configuration is ramp with Q = 0.05.
 - [Multisensor_KF_03_answer_per_sensor.m](MATLAB/Original/Multisensor_KF_03_answer_per_sensor.m): A, B and A+B comparison; saved configuration is ramp with Q = 0.05.
 
-Both originals are preserved byte-for-byte, with their original comments. Screenshots are from learner-supplied MATLAB runs; WebP files were converted to PNG for consistent display. All four comparative screenshots are now included.
+I have preserved both original scripts byte-for-byte, including their original comments. The screenshots are from my MATLAB runs; WebP files were converted to PNG for consistent display. All four comparative screenshots are now included.
 
 ## Takeaways and limitations
 
