@@ -19,6 +19,11 @@ NEES_MC = NaN(2,N,M);
 NIS_A_MC = NaN(2,N,M);
 NIS_B_MC = NaN(2,N,M);
 
+% Paired accuracy metrics: one RMSE per estimator and realization.
+RMSE_MC = NaN(2,M);
+RMSE_post_MC = NaN(2,M);
+idx_post = t >= 10;
+
 %% Physical parameters
 
 A = 0.05;       % Tank cross-sectional area [m^2]
@@ -178,6 +183,10 @@ for m = 1:M
     NIS_A_MC(:,:,m) = NIS_A;
     NIS_B_MC(:,:,m) = NIS_B;
 
+    err_run = x_est - x_true;
+    RMSE_MC(:,m) = sqrt(mean(err_run.^2,2));
+    RMSE_post_MC(:,m) = sqrt(mean(err_run(:,idx_post).^2,2));
+
 end
 
 
@@ -219,6 +228,30 @@ Bias_last = mean(err,2);
 
 disp(table(RMSE_last,Bias_last,'RowNames',{'KF','EKF'}));
 
+%% Monte Carlo accuracy summary
+
+% Mean and sample standard deviation of per-run RMSE [m].
+RMSE_mean = mean(RMSE_MC,2);
+RMSE_std = std(RMSE_MC,0,2);
+RMSE_post_mean = mean(RMSE_post_MC,2);
+RMSE_post_std = std(RMSE_post_MC,0,2);
+
+disp(table(RMSE_mean,RMSE_std,RMSE_post_mean,RMSE_post_std,...
+    'RowNames',{'KF','EKF'}));
+
+% Relative reduction of the ensemble means, not the mean of run-wise ratios.
+Improvement_pct = 100*(1-RMSE_mean(2)/RMSE_mean(1));
+Improvement_post_pct = 100*(1-RMSE_post_mean(2)/RMSE_post_mean(1));
+
+% Paired difference: positive values favor EKF.
+Paired_RMSE_reduction_mean = mean(RMSE_MC(1,:)-RMSE_MC(2,:));
+Paired_RMSE_reduction_std = std(RMSE_MC(1,:)-RMSE_MC(2,:));
+
+fprintf('Reduction of mean RMSE (full interval): %.3f %%\n',Improvement_pct);
+fprintf('Reduction of mean RMSE (t >= 10 s): %.3f %%\n',Improvement_post_pct);
+fprintf('Paired RMSE reduction: mean %.6g m, std %.6g m\n',...
+    Paired_RMSE_reduction_mean,Paired_RMSE_reduction_std);
+
 %% Monte Carlo statistical analysis
 
 ANEES = mean(NEES_MC,3);
@@ -258,8 +291,6 @@ yline(upper,'r--');
 ylabel('ANIS B');
 xlabel('Time [s]');
 grid on;
-
-idx_post = t >= 10;
 
 ANEES_post = ANEES(:,idx_post);
 

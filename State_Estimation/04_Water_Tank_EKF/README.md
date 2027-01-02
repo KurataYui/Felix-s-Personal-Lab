@@ -91,7 +91,7 @@ $$
 
 Both estimators use identical linear measurement updates, initial conditions, process covariance and seeded sensor measurements.
 
-## Results
+## Single-realization accuracy results
 
 ![Comparison of KF and EKF estimates, errors and covariance](Results/02_KF_vs_EKF.png)
 
@@ -102,7 +102,7 @@ Both estimators use identical linear measurement updates, initial conditions, pr
 
 [Reported MATLAB metrics (CSV, in metres)](Results/performance_metrics.csv).
 
-In this realization, the EKF reduced RMSE by approximately 13.8% and the magnitude of the signed mean error by 46.1%. The largest separation between estimates is visible around the highest water level, where the system is furthest from the fixed linearization point. The KF nonetheless tracks the level closely because the state is well observed by both sensors.
+In this particular realization, the EKF reduced RMSE by approximately 13.8% and the magnitude of the signed mean error by 46.1%. These percentages describe one seeded experiment, not ensemble-average performance. The largest separation between estimates is visible around the highest water level, where the system is furthest from the fixed linearization point. The KF nonetheless tracks the level closely because the state is well observed by both sensors.
 
 ## Statistical consistency
 
@@ -159,6 +159,12 @@ $$
 
 where $n=1$ for the scalar state or an individual scalar measurement. For $M=200$, this is approximately [0.814, 1.205]. I compute the quantiles using MATLAB's `gammaincinv`, so the Statistics and Machine Learning Toolbox is not required. The chi-square reference is approximate for the EKF, and the intervals are pointwise rather than simultaneous.
 
+### Ensemble accuracy
+
+To complement consistency testing, I now record a separate RMSE for each filter and realization, over both the complete trajectory and the interval from 10 s onward. I summarize the ensemble using the arithmetic mean and sample standard deviation of the per-run RMSE values. This is distinct from taking the square root of the pooled mean squared error. The two filters share the same simulated measurements within each run, so I also summarize their paired RMSE differences. Percentage improvement denotes the reduction of the ensemble mean RMSE relative to the KF mean, not the average of individual percentage improvements.
+
+**Status:** the code now computes these metrics for both configurations; the ensemble accuracy tables are pending a MATLAB rerun. The earlier single-realization percentage is not used as an ensemble result.
+
 #### Matched model
 
 ![Matched-model Monte Carlo ANEES and ANIS (200 runs)](Results/04_MC_matched_ANEES_ANIS.webp)
@@ -210,7 +216,7 @@ Open [Water_Tank_EKF_04.m](MATLAB/Water_Tank_EKF_04.m) in MATLAB and run the com
 
 The single-run script also computes NEES and NIS. The figures and metrics are from my own MATLAB and Simulink runs.
 
-For the Monte Carlo analysis, run [Water_Tank_EKF_04_MC_analysis.m](MATLAB/Water_Tank_EKF_04_MC_analysis.m), set `matched_model = true` or `false`, and leave `M = 200` to reproduce the reported experiment. The RMSE and bias printed before the Monte Carlo results belong only to the last realization; the ANEES/ANIS plots and consistency table use the full ensemble. In the repository version I renamed the temporary ANEES matrix to avoid overwriting the physical tank area and labeled the last-run metrics explicitly; the estimator equations and statistics are unchanged.
+For the Monte Carlo analysis, run [Water_Tank_EKF_04_MC_analysis.m](MATLAB/Water_Tank_EKF_04_MC_analysis.m), set `matched_model = true` or `false`, and leave `M = 200` to reproduce the reported experiment. The initial RMSE and bias table belongs only to the last realization. The subsequent accuracy summary reports the mean and sample standard deviation of per-run RMSE, both for the full trajectory and after 10 s, plus the paired reduction and relative improvement. The ANEES/ANIS plots and consistency table use the full ensemble. In the repository version I renamed the temporary ANEES matrix to avoid overwriting the physical tank area and labeled the last-run metrics explicitly; the estimator equations and statistics are unchanged.
 
 For Simulink, run the single-realization MATLAB script first, then [Water_Tank_EKF_04_Simulink_signal_preparation.m](MATLAB/Water_Tank_EKF_04_Simulink_signal_preparation.m) to recreate the same measurement noise and time-stamped inputs. Do not initialize the comparison from the last Monte Carlo realization. Finally, [Verify_Water_Tank_04_SL.m](MATLAB/Verify_Water_Tank_04_SL.m) collects the logged signals, checks time and array dimensions, and compares them against the MATLAB histories. This packaged verification script has not been rerun in MATLAB; the values above are from the original command-window comparison.
 
