@@ -163,7 +163,23 @@ where $n=1$ for the scalar state or an individual scalar measurement. For $M=200
 
 To complement consistency testing, I now record a separate RMSE for each filter and realization, over both the complete trajectory and the interval from 10 s onward. I summarize the ensemble using the arithmetic mean and sample standard deviation of the per-run RMSE values. This is distinct from taking the square root of the pooled mean squared error. The two filters share the same simulated measurements within each run, so I also summarize their paired RMSE differences. Percentage improvement denotes the reduction of the ensemble mean RMSE relative to the KF mean, not the average of individual percentage improvements.
 
-**Status:** the code now computes these metrics for both configurations; the ensemble accuracy tables are pending a MATLAB rerun. The earlier single-realization percentage is not used as an ensemble result.
+The following results are from my MATLAB reruns of both configurations, each with 200 realizations. The reported standard deviations describe between-run variability, not uncertainty in the estimated ensemble means.
+
+| Scenario | Filter | Mean RMSE (mm) | RMSE std (mm) | Mean post RMSE (mm) | Post RMSE std (mm) |
+|---|---|---:|---:|---:|---:|
+| Matched | KF | 3.0799 | 0.5925 | 2.7136 | 0.5658 |
+| Matched | EKF | 2.9066 | 0.5247 | 2.5032 | 0.4764 |
+| Unmatched | KF | 2.4414 | 0.5029 | 1.8085 | 0.3494 |
+| Unmatched | EKF | 2.3006 | 0.4999 | 1.6079 | 0.2749 |
+
+| Scenario | Reduction of mean RMSE, full (%) | Reduction after 10 s (%) | Mean paired reduction (mm) | Paired reduction std (mm) |
+|---|---:|---:|---:|---:|
+| Matched | 5.628 | 7.750 | 0.173339 | 0.306993 |
+| Unmatched | 5.767 | 11.091 | 0.140800 | 0.182099 |
+
+[Ensemble RMSE metrics (CSV, in metres)](Results/monte_carlo_accuracy_metrics.csv) · [Paired improvements (CSV)](Results/monte_carlo_accuracy_improvements.csv).
+
+Across the tested realizations, the EKF improves the mean RMSE by 5.63% (matched) and 5.77% (unmatched) over the complete interval. The corresponding improvements after 10 s are 7.75% and 11.09%. In all four comparisons it also has lower between-run RMSE dispersion. These averages are more representative of the tested scenarios than the original 13.8% single-realization improvement, and complement the stronger difference in ANEES consistency in the matched case. They are not a guarantee of improved accuracy for every individual run or other operating conditions. The matched and unmatched scenarios vary both the truth process noise and the initial-state assumptions, so their absolute RMSE values should not be interpreted as a controlled comparison of filter performance across identical physical conditions.
 
 #### Matched model
 
@@ -225,7 +241,7 @@ For Simulink, run the single-realization MATLAB script first, then [Water_Tank_E
 - A fixed linearization evolves deviations around an operating point; the reference must be restored to recover the absolute state.
 - An EKF propagates the state using the nonlinear process model and the covariance using its local Jacobian. Numerical integration and nonlinear linearization are distinct choices.
 - The usefulness of a more complex estimator depends on the operating region, measurement availability, uncertainty and required accuracy.
-- The simulated truth and EKF use the same physical parameters and Euler discretization, so this is a controlled comparison, not independent validation on a real system. RMSE/bias from the original experiment represent a single realization; the consistency assessment uses 200 runs per configuration.
+- The simulated truth and EKF use the same physical parameters and Euler discretization, so this is a controlled comparison, not independent validation on a real system. RMSE/bias from the original experiment represent a single realization; both the ensemble RMSE and consistency assessments now use 200 runs per configuration.
 - An ANEES near its expected value can mask compensating errors; NIS and NEES complement RMSE and bias rather than replace them.
 - The model requires positive water height; draining to zero would require a physically appropriate boundary treatment.
 
