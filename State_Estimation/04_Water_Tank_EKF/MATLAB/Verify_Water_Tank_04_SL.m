@@ -7,7 +7,9 @@ model_file = fullfile(fileparts(mfilename('fullpath')), '..', ...
 assert(isfile(model_file), 'The final saved Simulink model is required.');
 assert(numel(tank_params) == 13 && isscalar(A), 'Check the tank parameters.');
 
-out = sim(model_file, 'ReturnWorkspaceOutputs', 'on');
+load_system(model_file);
+[~, model_name] = fileparts(model_file);
+out = sim(model_name, 'ReturnWorkspaceOutputs', 'on');
 
 H_SL = out.h_all_sl.Data;
 P_SL = out.P_all_sl.Data;

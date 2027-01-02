@@ -202,7 +202,7 @@ I compared all 1,201 sample times with the single-run MATLAB implementation, usi
 
 These differences are consistent with double-precision rounding. The comparison verifies numerical equivalence for this particular scenario, not the physical accuracy of the process model or general correctness under every operating condition. Monte Carlo testing was performed in MATLAB, not repeated in Simulink.
 
-**Model file:** the final saved `.slx` is pending upload. The reported results and scope captures are from the working model; an earlier saved model was not included because it did not yet contain the corrected parameter source and final logging blocks.
+**Model file:** [Water_Tank_04_SL.slx](Simulink/Water_Tank_04_SL.slx). The saved model includes the corrected Constant block for the 13-element parameter vector, both estimator blocks, the scopes and the two logged output vectors used in the verification.
 
 ## Run
 
@@ -212,7 +212,7 @@ The single-run script also computes NEES and NIS. The figures and metrics are fr
 
 For the Monte Carlo analysis, run [Water_Tank_EKF_04_MC_analysis.m](MATLAB/Water_Tank_EKF_04_MC_analysis.m), set `matched_model = true` or `false`, and leave `M = 200` to reproduce the reported experiment. The RMSE and bias printed before the Monte Carlo results belong only to the last realization; the ANEES/ANIS plots and consistency table use the full ensemble. In the repository version I renamed the temporary ANEES matrix to avoid overwriting the physical tank area and labeled the last-run metrics explicitly; the estimator equations and statistics are unchanged.
 
-For Simulink, run the single-realization MATLAB script first, then [Water_Tank_EKF_04_Simulink_signal_preparation.m](MATLAB/Water_Tank_EKF_04_Simulink_signal_preparation.m) to recreate the same measurement noise and time-stamped inputs. Do not initialize the comparison from the last Monte Carlo realization. Once the final model is available, [Verify_Water_Tank_04_SL.m](MATLAB/Verify_Water_Tank_04_SL.m) collects the logged signals, checks time and array dimensions, and compares them against the MATLAB histories. This packaged verification script has not been rerun in MATLAB; the values above are from the original command-window comparison.
+For Simulink, run the single-realization MATLAB script first, then [Water_Tank_EKF_04_Simulink_signal_preparation.m](MATLAB/Water_Tank_EKF_04_Simulink_signal_preparation.m) to recreate the same measurement noise and time-stamped inputs. Do not initialize the comparison from the last Monte Carlo realization. Finally, [Verify_Water_Tank_04_SL.m](MATLAB/Verify_Water_Tank_04_SL.m) collects the logged signals, checks time and array dimensions, and compares them against the MATLAB histories. This packaged verification script has not been rerun in MATLAB; the values above are from the original command-window comparison.
 
 ## Takeaways and limitations
 
