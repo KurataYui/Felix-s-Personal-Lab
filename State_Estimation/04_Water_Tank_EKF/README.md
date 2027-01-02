@@ -26,8 +26,8 @@ $$
 | Discharge coefficient | 0.62 |
 | Gravity | 9.81 m/s² |
 | Density | 1,000 kg/m³ |
-| True initial height | 0.5 m |
-| Filter prior | 0.35 m |
+| Nominal height (and deterministic initial height) | 0.5 m |
+| Deterministic-case filter prior | 0.35 m |
 | Initial variance | 0.01 m² |
 | Time step | 0.1 s |
 | Duration | 120 s |
@@ -104,18 +104,123 @@ Both estimators use identical linear measurement updates, initial conditions, pr
 
 In this realization, the EKF reduced RMSE by approximately 13.8% and the magnitude of the signed mean error by 46.1%. The largest separation between estimates is visible around the highest water level, where the system is furthest from the fixed linearization point. The KF nonetheless tracks the level closely because the state is well observed by both sensors.
 
+## Statistical consistency
+
+Accuracy and consistency answer different questions. I extended the original comparison to test whether the error is compatible with the covariance used by the filter, not merely whether the RMSE is small.
+
+For the posterior state error $e_k=\hat x_k^+-x_k$, the normalized estimation error squared is
+
+$$
+\epsilon_k=e_k^T(P_k^+)^{-1}e_k.
+$$
+
+For an innovation $\nu_k=z_k-H_k\hat x_k^-$ and its covariance $S_k=H_kP_k^-H_k^T+R_k$, the normalized innovation squared is
+
+$$
+\eta_k=\nu_k^T S_k^{-1}\nu_k.
+$$
+
+Both statistics are dimensionless. With a consistent Gaussian scalar model, their expected values are 1. I calculate NEES after all available measurement corrections and NIS before each individual measurement correction; for sensor B, the prediction used in its innovation is the estimate already corrected by sensor A. I leave the NIS of B undefined at time steps without a pressure measurement.
+
+### Single realization
+
+![NEES and NIS for one seeded run](Results/03_single_run_NEES_NIS.webp)
+
+| Estimator | Mean NEES | Mean NIS A | Mean NIS B |
+|---|---:|---:|---:|
+| KF | 0.72029 | 1.0267 | 1.124 |
+| EKF | 0.46202 | 1.0255 | 1.115 |
+
+[Single-run consistency metrics (CSV)](Results/single_run_consistency_metrics.csv). All means here exclude the first 10 s. These temporal averages are preliminary diagnostics, not formal tests based on independent errors.
+
+### Monte Carlo experiment
+
+I performed 200 independent realizations for each of two configurations. Both filters receive exactly the same synthetic measurements within a realization. I seed the pseudorandom generator once before the outer Monte Carlo loop; I do not reseed it inside the loop.
+
+| Condition | Matched | Unmatched |
+|---|---|---|
+| Initial true height | Gaussian, mean 0.5 m and variance 0.01 m² | Fixed at 0.5 m |
+| Filter initial estimate | 0.5 m | 0.35 m |
+| True additive process noise | Zero-mean Gaussian, variance $Q$ per step | Zero |
+| Filter process variance | $Q=10^{-7}$ m² per step | Same |
+| Measurement noise | Independent Gaussian samples | Independent Gaussian samples |
+
+Here *matched* refers to the stochastic assumptions and nonlinear truth model used for the EKF; the fixed-linearization KF retains its modeling approximation in both cases. I compute the average NEES and NIS **across runs at each sample time**, not across consecutive time steps:
+
+$$
+\operatorname{ANEES}_k=\frac{1}{M}\sum_{i=1}^{M}\epsilon_k^{(i)}.
+$$
+
+The average NIS is defined similarly at measurement times. The expected value for each scalar statistic is 1. The nominal pointwise 95% acceptance interval is
+
+$$
+\left[\frac{\chi^2_{Mn}(0.025)}{M},\frac{\chi^2_{Mn}(0.975)}{M}\right],
+$$
+
+where $n=1$ for the scalar state or an individual scalar measurement. For $M=200$, this is approximately [0.814, 1.205]. I compute the quantiles using MATLAB's `gammaincinv`, so the Statistics and Machine Learning Toolbox is not required. The chi-square reference is approximate for the EKF, and the intervals are pointwise rather than simultaneous.
+
+#### Matched model
+
+![Matched-model Monte Carlo ANEES and ANIS (200 runs)](Results/04_MC_matched_ANEES_ANIS.webp)
+
+#### Unmatched model
+
+![Unmatched-model Monte Carlo ANEES and ANIS (200 runs)](Results/05_MC_unmatched_ANEES_ANIS.webp)
+
+| Scenario | Filter | Mean ANEES | Below (%) | Inside (%) | Above (%) | Mean ANIS A | Mean ANIS B |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Matched | KF | 1.2669 | 0 | 63.306 | 36.694 | 1.0047 | 1.0105 |
+| Matched | EKF | 1.0647 | 0 | 92.189 | 7.8111 | 1.0031 | 0.99782 |
+| Unmatched | KF | 0.55927 | 86.104 | 13.896 | 0 | 0.99838 | 0.98295 |
+| Unmatched | EKF | 0.43586 | 100 | 0 | 0 | 0.99729 | 0.97536 |
+
+[Monte Carlo consistency metrics (CSV)](Results/consistency_metrics.csv). The table summarizes the time interval 10–120 s inclusive. The percentages describe the fraction of sample times for which ANEES is inside, above or below the pointwise interval; the time samples are correlated, so these percentages are descriptive and not independent hypothesis-test outcomes.
+
+In the matched case, the EKF remains much closer to the expected ANEES than the fixed-linearization KF. The latter exceeds the upper bound for an extended interval around the maximum height. In the unmatched case, the EKF is conservative because its modeled process noise is absent from the truth. The fixed KF briefly falls within the acceptance interval because linearization error and excessive process uncertainty partly offset one another; this is not evidence that its physical model is more accurate. ANIS for both sensors stays near 1 in both cases: measurement noise can dominate the innovation covariance, so a satisfactory ANIS alone is not sufficient evidence for state consistency.
+
+## Simulink implementation and numerical verification
+
+I implemented the same discrete Euler process in Simulink using a Unit Delay, two sum blocks, a square-root block and gains. The delay stores the previous discrete state; it is not a physical communication delay. Two measurement paths generate the level and gauge-pressure readings. The pressure measurement is only used when a separate availability flag is active (every second, starting at 1 s).
+
+For the two estimators I used independent MATLAB Function blocks with persistent state, covariance and previous input. The mode input selects the KF or EKF propagation. This reproduces the original MATLAB time indexing, including the first sample, where only the measurement update is applied. I use From Workspace blocks for time-stamped signals and Constant blocks for the fixed 13-element parameter vector and estimator modes.
+
+![True height, KF and EKF in Simulink](Results/06_Simulink_height_scope.webp)
+
+![KF and EKF covariance in Simulink](Results/07_Simulink_covariance_scope.webp)
+
+I compared all 1,201 sample times with the single-run MATLAB implementation, using identical seeded sensor noise and deterministic truth. The maximum absolute differences obtained in MATLAB were:
+
+| Signal | Maximum absolute difference | Unit |
+|---|---:|---|
+| True height | 1.11022302462516e-16 | m |
+| KF height | 4.44089209850063e-16 | m |
+| EKF height | 4.9960036108132e-16 | m |
+| KF covariance | 0 | m² |
+| EKF covariance | 8.470329472543e-22 | m² |
+
+[MATLAB–Simulink equivalence results (CSV)](Results/matlab_simulink_equivalence.csv).
+
+These differences are consistent with double-precision rounding. The comparison verifies numerical equivalence for this particular scenario, not the physical accuracy of the process model or general correctness under every operating condition. Monte Carlo testing was performed in MATLAB, not repeated in Simulink.
+
+**Model file:** the final saved `.slx` is pending upload. The reported results and scope captures are from the working model; an earlier saved model was not included because it did not yet contain the corrected parameter source and final logging blocks.
+
 ## Run
 
 Open [Water_Tank_EKF_04.m](MATLAB/Water_Tank_EKF_04.m) in MATLAB and run the complete file. It uses elementary operations and `rng(7)`; no estimation toolbox is required. The physical-model plot is commented out in the original saved script; uncomment the corresponding plotting block to generate it. The comparison plot and RMSE/bias table are generated automatically.
 
-This is my original final MATLAB script, preserved byte-for-byte, and the figures and metrics are from my runs.
+The single-run script also computes NEES and NIS. The figures and metrics are from my own MATLAB and Simulink runs.
+
+For the Monte Carlo analysis, run [Water_Tank_EKF_04_MC_analysis.m](MATLAB/Water_Tank_EKF_04_MC_analysis.m), set `matched_model = true` or `false`, and leave `M = 200` to reproduce the reported experiment. The RMSE and bias printed before the Monte Carlo results belong only to the last realization; the ANEES/ANIS plots and consistency table use the full ensemble. In the repository version I renamed the temporary ANEES matrix to avoid overwriting the physical tank area and labeled the last-run metrics explicitly; the estimator equations and statistics are unchanged.
+
+For Simulink, run the single-realization MATLAB script first, then [Water_Tank_EKF_04_Simulink_signal_preparation.m](MATLAB/Water_Tank_EKF_04_Simulink_signal_preparation.m) to recreate the same measurement noise and time-stamped inputs. Do not initialize the comparison from the last Monte Carlo realization. Once the final model is available, [Verify_Water_Tank_04_SL.m](MATLAB/Verify_Water_Tank_04_SL.m) collects the logged signals, checks time and array dimensions, and compares them against the MATLAB histories. This packaged verification script has not been rerun in MATLAB; the values above are from the original command-window comparison.
 
 ## Takeaways and limitations
 
 - A fixed linearization evolves deviations around an operating point; the reference must be restored to recover the absolute state.
 - An EKF propagates the state using the nonlinear process model and the covariance using its local Jacobian. Numerical integration and nonlinear linearization are distinct choices.
 - The usefulness of a more complex estimator depends on the operating region, measurement availability, uncertainty and required accuracy.
-- The simulated truth and the EKF use the same physical parameters and Euler discretization, so this is a controlled comparison, not independent validation on a real system. The metrics represent a single noise realization.
+- The simulated truth and EKF use the same physical parameters and Euler discretization, so this is a controlled comparison, not independent validation on a real system. RMSE/bias from the original experiment represent a single realization; the consistency assessment uses 200 runs per configuration.
+- An ANEES near its expected value can mask compensating errors; NIS and NEES complement RMSE and bias rather than replace them.
 - The model requires positive water height; draining to zero would require a physically appropriate boundary treatment.
 
 Next, I plan to apply these estimation fundamentals to a simulated, civilian navigation problem using GNSS and inertial measurements.

@@ -1,0 +1,3 @@
+estimator,mean_NEES,mean_NIS_A,mean_NIS_B,post_transient_start_s
+KF,0.72029,1.0267,1.124,10
+EKF,0.46202,1.0255,1.115,10

@@ -101,14 +101,17 @@ Q = 1e-7;       % Process variance per step [m^2]
 
 x_est = zeros(2,N);
 P_hist = zeros(2,N);
+NEES = zeros(2,N);
+NIS_A = NaN(2,N);
+NIS_B = NaN(2,N);
 
 %% Fixed linearization
 
-h_bar = 0.5;
+h_bar = 0.5; % Estate from which we linearize
 
-Phi_0 = 1 - dt*Cd*a*sqrt(2*g)/(2*A*sqrt(h_bar));
+Phi_0 = 1 - dt*Cd*a*sqrt(2*g)/(2*A*sqrt(h_bar)); % The jacobian derived from the modeling of how the tank empties 
 
-B_0 = dt/A;
+B_0 = dt/A; % The coefficient that ponders the effect of the in-and-out flow equilibrium 
 
 %% KF and EKF
 
@@ -134,7 +137,6 @@ for c = 1:2
                 Phi = Phi_0;
 
                 x_pred = h_bar + Phi*(x_prev - h_bar)+B_0*(u(k-1) - q_eq);
-
             else
 
                 % Extended Kalman Filter
@@ -156,7 +158,7 @@ for c = 1:2
 
         S = H_A*P_pred*H_A' + R_A;
         K = P_pred*H_A'/S;
-
+        NIS_A(c,k) = innovation^2/S;
         x_update = x_pred + K*innovation;
         P_update = (1-K*H_A)*P_pred;
 
@@ -168,7 +170,7 @@ for c = 1:2
 
             S = H_B*P_update*H_B' + R_B;
             K = P_update*H_B'/S;
-
+            NIS_B(c,k) = innovation^2/S;
             x_update = x_update + K*innovation;
             P_update = (1-K*H_B)*P_update;
 
@@ -178,9 +180,10 @@ for c = 1:2
 
         x_est(c,k) = x_update;
         P_hist(c,k) = P_update;
-
+        
         x_prev = x_update;
         P_prev = P_update;
+        NEES(c,k) = (x_update - x_true(k))^2/P_update;
 
     end
 
@@ -222,3 +225,34 @@ RMSE = sqrt(mean(err.^2,2));
 Bias = mean(err,2);
 
 disp(table(RMSE,Bias,'RowNames',{'KF','EKF'}));
+
+figure;
+
+subplot(3,1,1);
+plot(t,NEES);
+yline(1,'k--');
+ylabel('NEES');
+legend('KF','EKF','Expected value');
+grid on;
+
+subplot(3,1,2);
+plot(t,NIS_A);
+yline(1,'k--');
+ylabel('NIS A');
+grid on;
+
+subplot(3,1,3);
+plot(t(idx_B),NIS_B(:,idx_B));
+yline(1,'k--');
+ylabel('NIS B');
+xlabel('Time [s]');
+grid on;
+
+idx_post = t >= 10;
+
+Mean_NEES = mean(NEES(:,idx_post),2);
+Mean_NIS_A = mean(NIS_A(:,idx_post),2);
+Mean_NIS_B = mean(NIS_B(:,idx_post),2,'omitnan');
+
+disp(table(Mean_NEES,Mean_NIS_A,Mean_NIS_B,...
+    'RowNames',{'KF','EKF'}));

@@ -1,0 +1,6 @@
+signal,unit,max_absolute_difference
+true_height,m,1.11022302462516e-16
+KF_height,m,4.44089209850063e-16
+EKF_height,m,4.9960036108132e-16
+KF_covariance,m^2,0
+EKF_covariance,m^2,8.470329472543e-22

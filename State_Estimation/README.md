@@ -8,7 +8,7 @@ I am exploring linear Kalman filtering, uncertainty modelling, observability and
 
 The guide consolidates my 17 pages of handwritten notes from introductory tutorials and my initial reading of Groves, then documents my first three numerical exercises. Version 0.3 adds multi-rate fusion, periodic covariance derivations and all 12 rows of metrics from my MATLAB runs. The updated PDF is pending compilation.
 
-Exercise 04 is documented separately in its own README.
+Exercise 04, including Monte Carlo consistency tests and the Simulink verification, is documented separately in its own README.
 
 ## Exercises
 
@@ -17,7 +17,7 @@ Exercise 04 is documented separately in its own README.
 | [01 — Scalar Kalman filter](01_Scalar_KF/) | Constant state, step and ramp; process noise, model mismatch and known input | Seven MATLAB screenshots |
 | [02 — Matrix Kalman filter](02_Matrix_KF/) | Temperature and heating rate; indirect estimation and observability | Six MATLAB screenshots |
 | [03 — Multisensor Kalman filter](03_Multisensor_KF/) | Multi-rate measurements, sequential fusion, periodic covariance and model mismatch | Eight MATLAB screenshots and 12 metric rows |
-| [04 — Nonlinear water tank: KF vs. EKF](04_Water_Tank_EKF/) | Physical modeling, fixed linearization, nonlinear propagation and multi-rate updates | Two MATLAB screenshots and two metric rows |
+| [04 — Nonlinear water tank: KF vs. EKF](04_Water_Tank_EKF/) | Physical modeling, KF/EKF, multi-rate fusion, NEES/NIS, Monte Carlo and Simulink verification | Seven figures, reported accuracy and consistency metrics, five equivalence checks |
 
 ### Selected result
 
@@ -27,13 +27,13 @@ A updates at 10 Hz; B updates at 1 Hz with lower measurement variance. The fused
 
 ## Reproduce
 
-Open the relevant script in MATLAB and run the complete file. Exercises 01–03 use a selectable `case_id`; exercise 04 uses a single physical scenario. No specialized estimation toolbox is used. The consolidated scripts contain selectable cases. I have kept my six original MATLAB files byte-for-byte in the respective `MATLAB/Original/` directories, with links and saved configurations documented in each exercise README. A complete MATLAB rerun of the consolidated files remains pending; compare with the original screenshots and scripts. Exercise 03 includes the metrics I obtained in the MATLAB command window for all four cases; earlier exercises still need their added numerical metrics checked. Exercise 04 includes my original final MATLAB script and the reported KF/EKF metrics.
+Open the relevant script in MATLAB and run the complete file. Exercises 01–03 use a selectable `case_id`; exercise 04 contains a deterministic reference, a Monte Carlo script with two configurations, and a Simulink signal-preparation script. No specialized estimation toolbox is used. The consolidated scripts contain selectable cases. I have kept my six original MATLAB files byte-for-byte in the respective `MATLAB/Original/` directories, with links and saved configurations documented in each exercise README. A complete MATLAB rerun of the consolidated files remains pending; compare with the original screenshots and scripts. Exercise 03 includes the metrics I obtained in the MATLAB command window for all four cases; earlier exercises still need their added numerical metrics checked. Exercise 04 includes my single-run and Monte Carlo scripts, reported accuracy and consistency metrics, and the Simulink equivalence results. See its README for the run sequence and model availability.
 
 ## Status
 
 - Completed my scalar, matrix, multi-rate multisensor KF and nonlinear water-tank KF/EKF exercises.
 - Theory notes, qualitative results, deterministic periodic covariance calculations and quantitative KF/EKF metrics from my MATLAB simulations documented.
-- Independent execution of consolidated scripts and statistical consistency checks remain open. Next demonstrator: 2D GNSS–IMU navigation.
+- Completed statistical consistency checks for exercise 04 and numerical MATLAB–Simulink equivalence for its deterministic reference scenario. Independent reruns of the earlier consolidated scripts remain open. Next: reference frames and rigid-body dynamics, then a 2D GNSS–IMU navigation demonstrator.
 
 All examples use synthetic data for educational purposes. The tutorials and book are referenced rather than redistributed. No proprietary employer information or endorsement is included.
 
